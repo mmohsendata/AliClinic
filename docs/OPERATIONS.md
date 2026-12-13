@@ -42,3 +42,15 @@ CSRF; hashed passwords (12+ chars); first-login password change; **login throttl
 3. Clinical sign-off: lab reference ranges, the drug-class allergy list (`app/services/drug_classes.py` is a *starter*), and pharmacy return policy (restock is off by default).
 4. Confirm tax-invoice / e-receipt and drug-authority obligations for your country; they are **not** integrated.
 5. Backup + restore drill; uptime monitoring on `/ready`.
+
+## Startup data
+New tenants can load a starter catalogue so they are not empty:
+
+| How | Command / place |
+|---|---|
+| Admin UI | *Data & backup* page -> "تحميل البيانات الأولية" (lab and/or pharmacy; only modules enabled for the tenant) |
+| CLI | `flask --app run.py data seed-startup [--tenant slug] [--modules lab,pharmacy] [--approve-lab]` |
+| At provisioning | `flask --app run.py platform create-tenant ... --seed` |
+
+Content (`app/services/startup_data.py`): ~78 lab tests with adult reference ranges + 24 lab supplies, ~113 generic medicines (Rx / controlled flags, no stock), ~33 specialties for sign-up suggestions.
+Rules: safe to re-run (never overwrites edits); prices are 0; lab tests are **not approved** until the lab director reviews them in the catalogue (or `--approve-lab` records the reviewer); edit the lists in the module to match local practice. The data is generic starter content, not a licensed drug/lab database.

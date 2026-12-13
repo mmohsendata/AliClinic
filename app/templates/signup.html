@@ -8,7 +8,7 @@
     <label>المهنة<select name="kind" required>{% for key, (role, label) in kinds.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
     <label>الاسم الكامل <span class="required">*</span><input name="full_name" required maxlength="120"></label>
     <label>رقم الترخيص المهني <span class="required">*</span><input name="license_number" required maxlength="60"></label>
-    <label>التخصص<input name="specialty" maxlength="120"></label>
+    <label>التخصص<input name="specialty" maxlength="120" list="specialties"></label>
     <label>البريد الإلكتروني<input type="email" name="email" maxlength="120"></label>
     <label>الهاتف<input name="phone" maxlength="30"></label>
     <label>اسم المستخدم<input name="username" required maxlength="80" autocomplete="username"></label>
@@ -17,5 +17,6 @@
     <label>تأكيد كلمة المرور<input type="password" name="confirm_password" minlength="12" required autocomplete="new-password"></label>
     <button class="button primary span-two" type="submit">إرسال طلب التسجيل <span>←</span></button>
   </form>
+<datalist id="specialties">{% for sp in SPECIALTIES %}<option value="{{ sp }}">{% endfor %}</datalist>
 </section>
 {% endblock %}

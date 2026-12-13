@@ -6,7 +6,7 @@
 <span class="badge {% if profile.verification_status == 'verified' %}badge-green{% endif %}">{{ {'pending':'قيد التحقق','verified':'موثّق','rejected':'مرفوض'}[profile.verification_status] }}</span></div>
 <section class="panel"><form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label>الاسم الكامل<input name="full_name" value="{{ profile.full_name }}" required maxlength="120"></label>
-  <label>التخصص<input name="specialty" value="{{ profile.specialty }}" maxlength="120"></label>
+  <label>التخصص<input name="specialty" value="{{ profile.specialty }}" maxlength="120" list="specialties"></label>
   <label>رقم الترخيص<input name="license_number" value="{{ profile.license_number }}" maxlength="60"></label>
   <label>اللغات<input name="languages" value="{{ profile.languages }}" maxlength="120"></label>
   <label>رسوم الخدمة (ج.م)<input name="consultation_fee" type="number" step="0.01" min="0" value="{{ profile.consultation_fee }}"></label>
@@ -16,6 +16,7 @@
     {% for name in day_names %}{% set slot = (profile.weekly_hours.get(loop.index0|string) or [['','']])[0] %}
     <div class="form-grid" style="margin-top:.4rem"><span>{{ name }}</span><span><input type="time" name="start_{{ loop.index0 }}" value="{{ slot[0] }}"> إلى <input type="time" name="end_{{ loop.index0 }}" value="{{ slot[1] }}"></span></div>{% endfor %}</div>
   <label class="span-two"><input type="checkbox" name="published" value="yes" {% if profile.published %}checked{% endif %} {% if profile.verification_status != 'verified' %}disabled{% endif %}> انشر ملفي في الدليل العام وافتح الحجز (متاح بعد التحقق)</label>
-  <button class="button primary span-two" type="submit">حفظ الملف</button></form></section>
+  <button class="button primary span-two" type="submit">حفظ الملف</button></form>
+<datalist id="specialties">{% for sp in SPECIALTIES %}<option value="{{ sp }}">{% endfor %}</datalist></section>
 <section class="panel"><div class="panel-heading"><h2>تقويمي الشخصي</h2></div><p class="muted">اشترك بجدولك في Google/Apple/Outlook Calendar عبر رابط خاص (أول اسم المريض فقط يظهر).</p><form method="post" action="{{ url_for('portal.calendar_rotate') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button secondary">إنشاء / تجديد رابط التقويم</button></form></section>
 {% endblock %}

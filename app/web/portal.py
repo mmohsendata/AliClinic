@@ -368,6 +368,26 @@ def data_backup_save():
     return redirect(url_for("portal.data_page"))
 
 
+@portal.post("/admin/data/seed-startup")
+@roles_required("admin")
+def data_seed_startup():
+    """Load the starter lab catalogue / lab supplies / pharmacy formulary (idempotent, price 0, ranges unapproved)."""
+    from app.services import startup_data
+    actor = current_user()
+    modules = [m for m in request.form.getlist("modules") if m in ("lab", "pharmacy") and m in org_modules(store().read())]
+    if not modules:
+        flash("اختر وحدة مفعّلة واحدة على الأقل (المختبر أو الصيدلية).", "error")
+        return redirect(url_for("portal.data_page"))
+    approve = request.form.get("approve_lab") == "yes"
+    result = startup_data.seed_startup(store(), actor, modules, approve_lab=approve)
+    flash("تمت إضافة البيانات الأولية: " + "، ".join(f"{k}={v}" for k, v in result.items() if k in ("tests", "supplies", "drugs")), "success")
+    if result["unapproved_tests"]:
+        flash(f"{result['unapproved_tests']} تحليلاً بانتظار مراجعة النطاقات المرجعية واعتمادها من الكتالوج قبل استخدامها.", "info")
+    if result["unpriced_tests"] or result["unpriced_drugs"]:
+        flash(f"أسعار تنتظر التحديد: تحاليل={result['unpriced_tests']}، أدوية={result['unpriced_drugs']}.", "info")
+    return redirect(url_for("portal.data_page"))
+
+
 @portal.get("/admin/data/backups/<name>")
 @roles_required("admin")
 def data_backup_file(name):

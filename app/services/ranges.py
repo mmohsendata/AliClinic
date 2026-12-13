@@ -9,7 +9,7 @@ Flags: N normal, L low, H high, LL / HH critical, "" = cannot be evaluated
 """
 import re
 
-_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩٫٬", "0123456789.,")
+_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩٫٬؛", "0123456789.,;")  # includes the Arabic semicolon ؛
 _NUM = r"(\d+(?:[.,]\d+)?)"
 _BETWEEN = re.compile(rf"^\s*{_NUM}\s*[-–—~]\s*{_NUM}")
 _LIMIT = re.compile(rf"^\s*(<=|>=|≤|≥|<|>)\s*{_NUM}")

@@ -156,6 +156,22 @@ platform_cli = AppGroup("platform", help="Multi-tenant platform administration."
 
 
 
+@data_cli.command("seed-startup")
+@click.option("--modules", default="lab,pharmacy", show_default=True, help="lab and/or pharmacy (clinic needs no catalogue).")
+@click.option("--approve-lab/--no-approve-lab", default=False, help="Mark seeded lab ranges as reviewed/approved (only after a lab director reviewed them).")
+@tenant_scoped
+def seed_startup_cmd(modules, approve_lab):
+    """Load starter lab tests + supplies and a pharmacy formulary (idempotent; prices 0; ranges unapproved unless --approve-lab)."""
+    from app.services import startup_data
+    data = store().read()
+    admin = next((u for u in data["users"] if u["role"] == "admin" and u["active"]), None)
+    if admin is None:
+        raise click.ClickException("Create an admin first.")
+    result = startup_data.seed_startup(store(), admin, [m.strip() for m in modules.split(",")], approve_lab)
+    for key, value in result.items():
+        click.echo(f"{key}: {value}")
+
+
 @data_cli.command("seed-platform-demo")
 @tenant_scoped
 def seed_platform_demo():
@@ -231,7 +247,8 @@ def platform_create_admin(username):
 @click.option("--modules", default="lab,clinic,pharmacy", show_default=True)
 @click.option("--admin-username", default="admin", show_default=True)
 @click.option("--max-users", default=0, show_default=True, help="0 = unlimited")
-def platform_create_tenant(name, slug, modules, admin_username, max_users):
+@click.option("--seed/--no-seed", default=False, help="Also load the starter lab catalogue / pharmacy formulary.")
+def platform_create_tenant(name, slug, modules, admin_username, max_users, seed):
     """Provision a new business: isolated data directory, organization record and first admin."""
     from app.core.common import ServiceError
     try:
@@ -239,6 +256,13 @@ def platform_create_tenant(name, slug, modules, admin_username, max_users):
             name, slug, [m.strip() for m in modules.split(",")], max_users=max_users, admin_username=admin_username)
     except ServiceError as exc:
         raise click.ClickException(str(exc)) from exc
+    if seed:
+        from app.services import startup_data
+        mgr = current_app.extensions["tenants"]
+        st = mgr.store_for(tenant)
+        admin = next(u for u in st.read()["users"] if u["role"] == "admin")
+        counts = startup_data.seed_startup(st, admin, [m for m in tenant["modules"] if m in ("lab", "pharmacy")])
+        click.echo("Starter data loaded: " + ", ".join(f"{k}={v}" for k, v in counts.items()))
     click.echo(f"Tenant {tenant['slug']} ({tenant['id']}) created. Login: /o/{tenant['slug']}/login  user={admin_username}  temporary password={temp}")
 
 

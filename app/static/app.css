@@ -33,3 +33,5 @@
 @media(max-width:480px){.predefined-test-card{padding:10px}.predefined-test-card>summary{align-items:flex-start}.predefined-test-meta{align-items:flex-start;flex-direction:column}.predefined-components{min-width:540px}}
 
 .flag-high{color:#b42318}.flag-low{color:#1d4ed8}
+
+label.check{display:flex;gap:8px;align-items:center;margin:7px 0;font-size:12px}label.check input{width:auto}

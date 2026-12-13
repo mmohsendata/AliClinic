@@ -10,6 +10,13 @@
 <td><a class="button secondary" href="{{ url_for('portal.data_backup_file', name=b.name) }}">تنزيل</a>
 <form method="post" action="{{ url_for('portal.data_backup_verify', name=b.name) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if b.encrypted %}<input type="password" name="passphrase" placeholder="كلمة السر" autocomplete="off">{% endif %}<button class="button secondary">تحقق</button></form></td></tr>{% endfor %}</tbody></table></div>
 {% else %}<p class="muted">لا توجد نسخ محفوظة بعد.</p>{% endif %}</section>
+<section class="panel"><div class="panel-heading"><div><p class="eyebrow">البدء السريع</p><h2>تحميل البيانات الأولية</h2></div></div>
+<p class="muted">كتالوج تحاليل شائع (مع نطاقات مرجعية للبالغين) ومستلزمات المختبر وقائمة أدوية أساسية. لا يُكتب فوق أي بيانات موجودة، والأسعار 0 لتحددها أنت، والنطاقات المرجعية <b>غير معتمدة</b> حتى يراجعها مدير المختبر.</p>
+<form method="post" action="{{ url_for('portal.data_seed_startup') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label class="check"><input type="checkbox" name="modules" value="lab" checked> المختبر (تحاليل + مستلزمات)</label>
+<label class="check"><input type="checkbox" name="modules" value="pharmacy" checked> الصيدلية (قائمة الأدوية)</label>
+<label class="check"><input type="checkbox" name="approve_lab" value="yes"> راجعتُ النطاقات المرجعية بصفتي مسؤول المختبر واعتمدها فوراً</label>
+<button class="button primary">تحميل البيانات</button></form></section>
 <section class="panel"><div class="panel-heading"><div><p class="eyebrow">خارج الخادم</p><h2>تنزيل نسخة مشفّرة</h2></div></div>
 <form method="post" action="{{ url_for('portal.data_backup') }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="password" name="passphrase" placeholder="كلمة سر للتشفير (12+) — موصى بها" autocomplete="new-password"><button class="button secondary">تنزيل على جهازك</button></form></section>
 <section class="panel"><div class="panel-heading"><div><h2>فحص سلامة البيانات</h2></div></div>

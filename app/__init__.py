@@ -47,6 +47,8 @@ def create_app(test_config=None):
     manager = TenantManager(data_dir, legacy_file=app.config["DATA_FILE"])
     manager.adopt_legacy_or_default(os.environ.get("ORG_NAME", ""), modules)
     app.extensions["tenants"] = manager
+    from app.services.startup_data import SPECIALTIES
+    app.jinja_env.globals["SPECIALTIES"] = SPECIALTIES
     default = manager.by_slug("default") or manager.tenants()[0]
     app.extensions["json_store"] = manager.store_for(default)  # the default tenant (single-business installs)
     ensure_org(app.extensions["json_store"], os.environ.get("ORG_NAME", ""), modules)
