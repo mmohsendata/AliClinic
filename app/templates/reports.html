@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}التقارير{% endblock %}
+{% block breadcrumb %}التقارير والتحليلات{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">الإدارة</p><h1>التقارير والتحليلات</h1></div><form method="get" class="search-form"><select name="days">{% for d in [7,30,90,365] %}<option value="{{ d }}" {% if r.days == d %}selected{% endif %}>آخر {{ d }} يوم</option>{% endfor %}</select><button class="button secondary">عرض</button></form></div>
+<div class="kpi-grid">
+<article class="kpi-card"><span class="kpi-label">المفوتر</span><strong>{{ "%.0f"|format(r.billed_total) }}</strong><small>{% for m, v in r.billed.items() %}{{ module_labels.get(m, m) }} {{ "%.0f"|format(v) }} · {% endfor %}</small></article>
+<article class="kpi-card"><span class="kpi-label">المحصّل</span><strong>{{ "%.0f"|format(r.collected) }}</strong></article>
+<article class="kpi-card"><span class="kpi-label">مستحقات غير محصلة</span><strong>{{ "%.0f"|format(r.receivable) }}</strong><small>{{ r.receivable_count }} فاتورة</small></article>
+<article class="kpi-card"><span class="kpi-label">مرضى جدد</span><strong>{{ r.new_patients }}</strong></article>
+<article class="kpi-card"><span class="kpi-label">نسبة عدم الحضور</span><strong>{{ r.no_show_rate if r.no_show_rate is not none else '—' }}{% if r.no_show_rate is not none %}%{% endif %}</strong></article>
+<article class="kpi-card"><span class="kpi-label">زمن إنجاز التحاليل (ساعة)</span><strong>{{ r.lab_turnaround_hours if r.lab_turnaround_hours is not none else '—' }}</strong></article></div>
+<div class="content-grid two-col">
+<section class="panel"><div class="panel-heading"><h2>أكثر التحاليل طلباً</h2></div>{% for n, c in r.top_tests %}<p>{{ n }} <b>{{ c }}</b></p>{% else %}<p class="muted">لا بيانات.</p>{% endfor %}</section>
+<section class="panel"><div class="panel-heading"><h2>أكثر الأدوية مبيعاً</h2></div>{% for n, c in r.top_drugs %}<p>{{ n }} <b>{{ c }}</b></p>{% else %}<p class="muted">لا بيانات.</p>{% endfor %}</section></div>
+<section class="panel"><div class="panel-heading"><h2>التحصيل اليومي</h2></div>{% for d, v in r.collected_by_day.items() %}<p>{{ d }} — <b>{{ "%.2f"|format(v) }}</b></p>{% else %}<p class="muted">لا بيانات.</p>{% endfor %}</section>
+<section class="panel"><div class="panel-heading"><h2>تصدير CSV</h2></div>{% for name in exports %}<a class="button secondary" href="{{ url_for('portal.report_export', name=name) }}">{{ name }}</a> {% endfor %}<p class="muted">تحتوي الملفات على بيانات مرضى؛ احفظها في مكان آمن. تُسجَّل كل عملية تصدير في سجل التدقيق.</p></section>
+{% endblock %}

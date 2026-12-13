@@ -1,0 +1,7 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>أمان</title><link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}"><link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}"></head>
+<body><main class="auth-shell"><section class="auth-card"><h1>التحقق بخطوتين — {{ 'مفعّل ✔' if mfa else 'غير مفعّل' }}</h1>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for c, m in messages %}<div class="flash {{ c }}">{{ m }}</div>{% endfor %}{% endwith %}
+{% if secret %}<div class="notice">أضف المفتاح في تطبيق المصادقة: <code>{{ secret }}</code><br><small>{{ uri }}</small></div>{% endif %}
+<form method="post" class="form-stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>كلمة المرور<input type="password" name="password" required></label>
+{% if secret %}<input type="hidden" name="action" value="confirm"><label>الرمز<input name="code" required></label><button class="button primary full">تأكيد</button>{% elif not mfa %}<input type="hidden" name="action" value="start"><button class="button primary full">بدء التفعيل</button>{% endif %}</form>
+<p><a class="text-link" href="{{ url_for('platform.home') }}">← المنصة</a></p></section></main></body></html>

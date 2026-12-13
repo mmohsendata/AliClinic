@@ -58,7 +58,7 @@
     {% if user.role in ['admin','reviewer'] and order.status == 'بانتظار المراجعة' %}
       <form method="post" action="{{ url_for('main.result_approval', order_id=order.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button primary" type="submit">مراجعة واعتماد النتائج</button></form>
     {% endif %}
-    {% if order.status in ['معتمد','مكتمل'] %}<a class="button secondary" href="{{ url_for('main.report', order_id=order.id) }}">عرض التقرير المعتمد</a>{% endif %}
+    {% if order.status in ['معتمد','مكتمل'] %}<a class="button secondary" href="{{ url_for('main.report', order_id=order.id) }}">عرض التقرير المعتمد</a> <form method="post" action="{{ url_for('portal.share_create', order_id=order.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button secondary">رابط للمريض</button></form>{% endif %}
   </article>{% endfor %}</div>
   {% else %}<div class="empty-state compact"><div class="empty-icon">▤</div><h3>لا توجد طلبات</h3><p>أنشئ طلباً لبدء متابعة العينات والنتائج.</p></div>{% endif %}
 </section>

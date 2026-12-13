@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}أمان الحساب{% endblock %}
+{% block breadcrumb %}أمان الحساب{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">حسابك</p><h1>أمان الحساب</h1></div><a class="button secondary" href="{{ url_for('main.change_password') }}">تغيير كلمة المرور</a></div>
+<section class="panel"><div class="panel-heading"><div><p class="eyebrow">التحقق بخطوتين (TOTP)</p><h2>{{ 'مفعّل ✔' if mfa_enabled else 'غير مفعّل' }}</h2></div></div>
+{% if secret %}<div class="notice">أضف هذا المفتاح يدوياً في Google Authenticator أو Microsoft Authenticator أو Authy: <code>{{ secret }}</code><br><small>{{ uri }}</small></div>
+<form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="confirm"><label>الرمز<input name="code" inputmode="numeric" maxlength="7" required></label><label>كلمة المرور الحالية<input type="password" name="password" required></label><button class="button primary span-two">تأكيد التفعيل</button></form>
+{% elif mfa_enabled %}<form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="disable"><label>كلمة المرور الحالية<input type="password" name="password" required></label><button class="button secondary">إيقاف التحقق بخطوتين</button></form>
+{% else %}<form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="start"><label>كلمة المرور الحالية<input type="password" name="password" required></label><button class="button primary">بدء التفعيل</button></form>{% endif %}</section>
+<section class="panel"><div class="panel-heading"><h2>الجلسات</h2></div><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="revoke_sessions"><label>كلمة المرور الحالية<input type="password" name="password" required></label><button class="button secondary">إنهاء الجلسات على كل الأجهزة الأخرى</button></form></section>
+{% endblock %}

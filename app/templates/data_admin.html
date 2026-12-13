@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}البيانات{% endblock %}
+{% block breadcrumb %}البيانات{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">الصيانة</p><h1>البيانات والنسخ الاحتياطي</h1></div></div>
+<section class="panel"><div class="panel-heading"><div><p class="eyebrow">على قرص الخادم</p><h2>النسخ الاحتياطية المحفوظة</h2></div></div>
+<p class="muted">المجلد: <code>{{ dest_dir }}</code> — يُفضّل أن يكون على قرص مختلف عن البيانات (قرص خارجي/USB) عبر المتغير <code>BACKUP_DIR</code>.</p>
+<form method="post" action="{{ url_for('portal.data_backup_save') }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="password" name="passphrase" placeholder="كلمة سر للتشفير (12+) — اتركها فارغة لاستخدام BACKUP_PASSPHRASE" autocomplete="new-password" style="min-width:22rem"><button class="button primary">حفظ نسخة الآن على القرص</button></form>
+{% if backups %}<div class="table-wrap"><table><thead><tr><th>الملف</th><th>التاريخ</th><th>الحجم</th><th></th></tr></thead><tbody>{% for b in backups %}<tr><td class="code">{{ b.name }}{% if b.encrypted %} 🔒{% endif %}</td><td>{{ b.modified }}</td><td>{{ (b.size / 1024)|round(1) }} KB</td>
+<td><a class="button secondary" href="{{ url_for('portal.data_backup_file', name=b.name) }}">تنزيل</a>
+<form method="post" action="{{ url_for('portal.data_backup_verify', name=b.name) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if b.encrypted %}<input type="password" name="passphrase" placeholder="كلمة السر" autocomplete="off">{% endif %}<button class="button secondary">تحقق</button></form></td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p class="muted">لا توجد نسخ محفوظة بعد.</p>{% endif %}</section>
+<section class="panel"><div class="panel-heading"><div><p class="eyebrow">خارج الخادم</p><h2>تنزيل نسخة مشفّرة</h2></div></div>
+<form method="post" action="{{ url_for('portal.data_backup') }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="password" name="passphrase" placeholder="كلمة سر للتشفير (12+) — موصى بها" autocomplete="new-password"><button class="button secondary">تنزيل على جهازك</button></form></section>
+<section class="panel"><div class="panel-heading"><div><h2>فحص سلامة البيانات</h2></div></div>
+{% if problems %}<div class="notice"><b>{{ problems|length }} مشكلة:</b><ul>{% for p in problems[:50] %}<li>{{ p }}</li>{% endfor %}</ul></div>{% else %}<p>✔ لا توجد مشاكل: الحقول المطلوبة والمفاتيح الفريدة والعلاقات سليمة.</p>{% endif %}
+<p class="muted">الجدولة التلقائية: <code>AUTO_BACKUP_HOURS=24</code> أو cron: <code>flask --app run.py data backup-run</code>. استعادة: <code>data restore &lt;file&gt; --yes</code>. للانتقال إلى قاعدة بيانات: <code>data export-sql</code>. احتفظ بنسخة إضافية على جهاز آخر.</p></section>
+{% endblock %}

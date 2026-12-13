@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}نقطة البيع{% endblock %}
+{% block breadcrumb %}نقطة البيع{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">الصيدلية</p><h1>نقطة البيع</h1></div></div>
+<section class="panel"><form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label class="span-two">العميل (اختياري — مطلوب لفحص الحساسية)<select name="patient_id"><option value="">عميل نقدي</option>{% for p in patients %}<option value="{{ p.id }}">{{ p.name }} — {{ p.phone }}</option>{% endfor %}</select></label>
+{% for n in range(5) %}<label>الصنف<select name="drug_id"><option value="">—</option>{% for d in drugs %}{% if not d.requires_prescription %}<option value="{{ d.id }}">{{ d.generic_name }} {{ d.strength }} — {{ "%.2f"|format(d.price) }} (متاح {{ stock[d.id] }})</option>{% endif %}{% endfor %}</select></label><label>الباركود / الكمية<span><input name="barcode" autocomplete="off" placeholder="امسح الباركود" style="width:9rem"> <input name="quantity" type="number" step="0.001" min="0" style="width:6rem"></span></label>{% endfor %}
+<label class="span-two">سبب تجاوز تحذير الحساسية<input name="allergy_override"></label>
+<button class="button primary span-two">إتمام البيع</button></form>
+<p class="muted">الأصناف التي تتطلب وصفة تُصرف من «طابور الوصفات» فقط.</p></section>
+{% endblock %}

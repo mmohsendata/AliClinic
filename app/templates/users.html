@@ -7,7 +7,7 @@
   <section class="panel"><div class="panel-heading"><div><p class="eyebrow">حساب جديد</p><h2>إضافة مستخدم</h2></div></div>
     <form method="post" class="form-grid">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label class="span-two">اسم المستخدم<input name="username" maxlength="80" autocomplete="off" required></label>
+      <label>اسم المستخدم<input name="username" maxlength="80" autocomplete="off" required></label><label>الاسم المعروض<input name="display_name" maxlength="120"></label>
       <label>الدور<select name="role" required>{% for role in assignable_roles %}<option value="{{ role }}">{{ role_labels[role] }}</option>{% endfor %}</select></label>
       <span></span>
       <label>كلمة المرور الأولية<input type="password" name="password" minlength="12" autocomplete="new-password" required></label>
@@ -17,7 +17,7 @@
     </form>
   </section>
   <section class="panel"><div class="panel-heading"><div><p class="eyebrow">الوصول</p><h2>الحسابات <span class="count">{{ users|length }}</span></h2></div></div>
-    <div class="record-list">{% for account in users %}<article class="record-row"><div class="patient-avatar">{{ account.username[:1] }}</div><div class="record-main"><b>{{ account.username }}</b><small>{{ role_labels.get(account.role, account.role) }}</small></div><span class="badge {% if account.active %}badge-green{% endif %}">{{ "نشط" if account.active else "معطل" }}</span></article>{% endfor %}</div>
+    <div class="record-list">{% for account in users %}<article class="record-row"><div class="patient-avatar">{{ account.username[:1] }}</div><div class="record-main"><b>{{ account.username }}</b><small>{{ role_labels.get(account.role, account.role) }}{% if account.approval_status == "pending" %} · بانتظار الموافقة{% endif %}</small></div><span class="badge {% if account.active %}badge-green{% endif %}">{{ "نشط" if account.active else "معطل" }}</span>{% if account.id != user.id %}<form method="post" action="{{ url_for('portal.user_reset_password', user_id=account.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button secondary">إعادة تعيين كلمة المرور</button></form><form method="post" action="{{ url_for('portal.user_active', user_id=account.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button secondary" name="active" value="{{ 0 if account.active else 1 }}">{{ "تعطيل" if account.active else "تفعيل" }}</button></form>{% endif %}</article>{% endfor %}</div>
   </section>
 </div>
 <div class="notice">تعيين الأدوار هنا يعتمد مجموعات ثابتة في التطبيق؛ لا تتوفر بعد مصفوفة أذونات مخصصة أو صلاحيات حسب الفرع.</div>

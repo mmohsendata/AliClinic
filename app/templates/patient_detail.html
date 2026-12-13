@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ patient.name }}{% endblock %}
+{% block breadcrumb %}ملف المريض{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">{{ patient.medical_record_number }}</p><h1>{{ patient.name }}</h1><p class="muted">{{ patient.gender }} · {{ patient.phone }}{% if patient.date_of_birth %} · {{ patient.date_of_birth }}{% endif %}</p></div></div>
+{% if profile.allergies %}<div class="notice"><b>⚠ حساسية:</b> {{ profile.allergies|join('، ') }}</div>{% endif %}
+<div class="content-grid two-col">
+<section class="panel"><div class="panel-heading"><div><p class="eyebrow">الملف الطبي</p><h2>الحالة والأدوية</h2></div></div>
+  {% if can_edit %}<form method="post" action="{{ url_for('portal.patient_medical', patient_id=patient.id) }}" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>فصيلة الدم<select name="blood_type">{% for b in blood_types %}<option value="{{ b }}" {% if b == profile.blood_type %}selected{% endif %}>{{ b or 'غير محدد' }}</option>{% endfor %}</select></label><span></span>
+    <label class="span-two">الحساسية (سطر أو فاصلة لكل عنصر)<textarea name="allergies" rows="2">{{ profile.allergies|join('\n') }}</textarea></label>
+    <label class="span-two">الأمراض المزمنة<textarea name="chronic_conditions" rows="2">{{ profile.chronic_conditions|join('\n') }}</textarea></label>
+    <label class="span-two">الأدوية الحالية<textarea name="current_medications" rows="2">{{ profile.current_medications|join('\n') }}</textarea></label>
+    <label class="span-two">التاريخ العائلي<input name="family_history" value="{{ profile.family_history }}"></label>
+    <label class="span-two">ملاحظات<input name="notes" value="{{ profile.notes }}"></label>
+    <button class="button primary span-two" type="submit">حفظ</button></form>
+  {% else %}<p>فصيلة الدم: {{ profile.blood_type or '—' }}</p><p>الأمراض المزمنة: {{ profile.chronic_conditions|join('، ') or '—' }}</p><p>الأدوية الحالية: {{ profile.current_medications|join('، ') or '—' }}</p>{% endif %}</section>
+<section class="panel"><div class="panel-heading"><div><p class="eyebrow">القياسات الحيوية</p><h2>آخر القياسات</h2></div></div>
+  {% if can_edit %}<form method="post" action="{{ url_for('portal.patient_vitals', patient_id=patient.id) }}" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>الوزن كجم<input name="weight_kg" type="number" step="0.1"></label><label>الطول سم<input name="height_cm" type="number" step="0.1"></label>
+    <label>انقباضي<input name="systolic" type="number"></label><label>انبساطي<input name="diastolic" type="number"></label>
+    <label>النبض<input name="heart_rate" type="number"></label><label>الحرارة °م<input name="temperature_c" type="number" step="0.1"></label>
+    <label>SpO₂ %<input name="spo2" type="number"></label><label>سكر mg/dL<input name="glucose_mg_dl" type="number" step="0.1"></label>
+    <button class="button secondary span-two" type="submit">تسجيل قياس</button></form>{% endif %}
+  {% if vitals %}<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>الضغط</th><th>النبض</th><th>الوزن</th><th>BMI</th><th>حرارة</th><th>SpO₂</th></tr></thead><tbody>{% for v in vitals[:8] %}<tr><td>{{ v.recorded_at[:16] }}</td><td>{{ v.systolic or '—' }}/{{ v.diastolic or '—' }}</td><td>{{ v.heart_rate or '—' }}</td><td>{{ v.weight_kg or '—' }}</td><td>{{ v.bmi or '—' }}</td><td>{{ v.temperature_c or '—' }}</td><td>{{ v.spo2 or '—' }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}</section></div>
+<div class="content-grid two-col">
+<section class="panel"><div class="panel-heading"><div><p class="eyebrow">السجل</p><h2>الزيارات والمواعيد</h2></div></div>
+  <div class="record-list">{% for e in encounters %}<article class="record-row"><div class="record-main"><b>{{ e.number }} — {{ e.chief_complaint or 'زيارة' }}</b><small>{{ e.started_at[:10] }} · {{ providers[e.provider_id].full_name }}{% if e.diagnoses %} · {{ e.diagnoses|join('، ') }}{% endif %}</small></div>{% if 'clinic' in active_modules %}<a class="text-link" href="{{ url_for('clinic.encounter', encounter_id=e.id) }}">فتح</a>{% endif %}</article>{% endfor %}
+  {% for a in appointments[:6] %}<article class="record-row"><div class="record-main"><b>موعد {{ a.start_at.replace('T',' ') }}</b><small>{{ a.status }}</small></div></article>{% endfor %}</div></section>
+<section class="panel"><div class="panel-heading"><div><p class="eyebrow">الخدمات</p><h2>تحاليل ووصفات وفواتير</h2></div></div>
+  <div class="record-list">{% for o in lab_orders %}<article class="record-row"><div class="record-main"><b>{{ o.number }}</b><small>تحاليل · {{ o.status }}</small></div>{% if o.status in ['معتمد','مكتمل'] %}<a class="text-link" href="{{ url_for('main.report', order_id=o.id) }}">التقرير</a>{% endif %}</article>{% endfor %}
+  {% for r in prescriptions %}<article class="record-row"><div class="record-main"><b>{{ r.number }}</b><small>وصفة · {{ r.status }} · {{ r['items']|map(attribute='drug_name')|join('، ') }}</small></div></article>{% endfor %}
+  {% for i in invoices %}<article class="record-row"><div class="record-main"><b>{{ i.number }}</b><small>{{ i.module }} · {{ i.status }} · {{ "%.2f"|format(i.total) }}</small></div></article>{% endfor %}</div></section></div>
+{% endblock %}

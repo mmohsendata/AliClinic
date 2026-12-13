@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}استيراد البيانات{% endblock %}
+{% block breadcrumb %}استيراد CSV{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">الانتقال من نظامك الحالي</p><h1>استيراد من CSV</h1><p class="muted">ابدأ بـ«معاينة» (لا تحفظ شيئاً) لمراجعة الأخطاء صفاً بصف، ثم نفّذ الاستيراد. الترميز UTF-8، حتى 5000 صف.</p></div></div>
+<section class="panel"><form method="post" enctype="multipart/form-data" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>النوع<select name="kind">{% for k in kinds %}<option value="{{ k }}">{{ {'patients':'المرضى','drugs':'الأدوية (+رصيد افتتاحي)','tests':'التحاليل'}[k] }}</option>{% endfor %}</select></label>
+<label>الملف<input type="file" name="file" accept=".csv,text/csv" required></label>
+<button class="button secondary" name="mode" value="preview">معاينة</button><button class="button primary" name="mode" value="import">استيراد فعلي</button></form>
+<p>قوالب: {% for k in kinds %}<a class="text-link" href="{{ url_for('portal.import_template', kind=k) }}">{{ k }}.csv</a> {% endfor %}</p></section>
+{% if result %}<section class="panel"><div class="panel-heading"><h2>{{ 'نتيجة المعاينة' if result.dry_run else 'نتيجة الاستيراد' }}: {{ result.imported }} / {{ result.total }}</h2></div>
+{% if result.errors %}<div class="table-wrap"><table><thead><tr><th>الصف</th><th>الخطأ</th></tr></thead><tbody>{% for e in result.errors[:200] %}<tr><td>{{ e.row }}</td><td>{{ e.error }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p>✔ لا أخطاء.</p>{% endif %}</section>{% endif %}
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}الصيدلية{% endblock %}
+{% block breadcrumb %}الصيدلية{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">الصيدلية</p><h1>نظرة عامة</h1></div><a class="button primary" href="{{ url_for('pharmacy.pos') }}">＋ عملية بيع</a></div>
+<div class="kpi-grid"><article class="kpi-card"><span class="kpi-label">الأصناف</span><strong>{{ drug_count }}</strong></article><article class="kpi-card"><span class="kpi-label">نقص مخزون</span><strong>{{ alerts.low_stock|length }}</strong></article><article class="kpi-card"><span class="kpi-label">قاربت الانتهاء</span><strong>{{ alerts.expiring|length }}</strong></article><article class="kpi-card"><span class="kpi-label">منتهية بمخزون</span><strong>{{ alerts.expired|length }}</strong></article><article class="kpi-card"><span class="kpi-label">وصفات بانتظار الصرف</span><strong>{{ queue|length }}</strong></article></div>
+<div class="content-grid two-col">
+<section class="panel"><div class="panel-heading"><h2>تنبيهات</h2></div>
+{% for a in alerts.expired %}<p>⛔ <b>{{ a.drug.generic_name }}</b> — تشغيلة {{ a.batch.batch_number }} منتهية ({{ a.batch.expiry_date }}) — {{ a.batch.quantity_on_hand }} متبقية، يجب سحبها</p>{% endfor %}
+{% for a in alerts.expiring %}<p>⏳ {{ a.drug.generic_name }} — {{ a.batch.batch_number }} تنتهي {{ a.batch.expiry_date }} ({{ a.batch.quantity_on_hand }})</p>{% endfor %}
+{% for a in alerts.low_stock %}<p>▼ {{ a.drug.generic_name }} — الرصيد {{ a.on_hand }} (الحد {{ a.drug.reorder_level }})</p>{% endfor %}
+{% if not (alerts.expired or alerts.expiring or alerts.low_stock) %}<p class="muted">لا توجد تنبيهات.</p>{% endif %}</section>
+<section class="panel"><div class="panel-heading"><h2>آخر العمليات</h2></div><div class="record-list">{% for s in sales %}<article class="record-row"><div class="record-main"><b>{{ s.number }}</b><small>{{ s.created_at[:16] }}</small></div><span>{{ "%.2f"|format(s.total) }}</span></article>{% else %}<p class="muted">لا توجد عمليات.</p>{% endfor %}</div></section></div>
+{% endblock %}

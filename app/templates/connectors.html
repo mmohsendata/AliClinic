@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}الإشعارات{% endblock %}
+{% block breadcrumb %}ربط الرسائل{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">التكاملات</p><h1>الرسائل (SMS / واتساب)</h1><p class="muted">تُرسل تذكيرات المواعيد عبر المزود الذي تختاره. بيانات الاعتماد مشفّرة داخل النظام.</p></div></div>
+<div class="content-grid two-col">
+<section class="panel"><form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label class="span-two">المزود<select name="provider">{% for k, l in providers.items() %}<option value="{{ k }}" {% if settings.notify_provider == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+<label>Twilio Account SID<input name="account_sid" value="{{ settings.notify_config.get('account_sid','') }}"></label><label>رقم المرسل (+E.164)<input name="from" value="{{ settings.notify_config.get('from','') }}"></label>
+<label>Twilio Auth Token<input type="password" name="auth_token" placeholder="{{ 'محفوظ — اتركه فارغاً للإبقاء' if settings.notify_config.get('auth_token_enc') else '' }}" autocomplete="off"></label><span></span>
+<label class="span-two">رابط البوابة (https)<input name="gateway_url" value="{{ settings.notify_config.get('gateway_url','') }}"></label>
+<label>رمز البوابة<input type="password" name="gateway_token" placeholder="{{ 'محفوظ' if settings.notify_config.get('gateway_token_enc') else '' }}" autocomplete="off"></label>
+<label>مفتاح الدولة الافتراضي<input name="default_country_code" value="{{ settings.default_country_code }}" maxlength="4"></label>
+<button class="button primary span-two">حفظ</button></form></section>
+<section class="panel"><div class="panel-heading"><h2>اختبار</h2></div>
+<form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="test"><label class="span-two">رقم الهاتف<input name="to" required></label><button class="button secondary span-two">إرسال رسالة تجريبية</button></form>
+<p class="muted">الطابور: بانتظار {{ queue.pending }} · أُرسل {{ queue.sent }} · فشل {{ queue.failed }}. الجدولة: <code>flask --app run.py data send-reminders</code></p></section></div>
+{% endblock %}

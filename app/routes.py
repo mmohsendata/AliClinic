@@ -15,6 +15,24 @@ from flask import (
 )
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from app.core.access import (
+    NoTenant,
+    ASSIGNABLE_ROLES,
+    MODULES,
+    ROLE_LABELS,
+    current_user,
+    get_org,
+    has_permission,
+    login_required,
+    org_modules,
+    permission_required,
+    roles_required,
+    store,
+)
+from app.core.clitools import tenant_scoped
+from app.core.common import ServiceError, audit
+from app.core.security import clear_failures, lockout_remaining, record_failure, verify_totp
+from app.services.accounts import create_user
 from app.services.attendance import (
     WEEKDAYS,
     calculate_monthly_payroll,
@@ -29,6 +47,7 @@ from app.services.attendance import (
     submit_excuse,
 )
 from app.services.lab import (
+    build_report,
     LabError,
     approve_order,
     approve_predefined_template,
@@ -48,61 +67,26 @@ from app.services.lab import (
 
 bp = Blueprint("main", __name__)
 
-ROLE_LABELS = {
-    "admin": "مدير النظام",
-    "receptionist": "موظف استقبال",
-    "technician": "فني مختبر",
-    "reviewer": "مراجع نتائج",
-}
-ASSIGNABLE_ROLES = ("admin", "receptionist", "technician", "reviewer")
-
-
-def store():
-    return current_app.extensions["json_store"]
-
-
-def current_user():
-    user_id = session.get("user_id")
-    if not user_id:
-        return None
-    return next((user for user in store().read()["users"] if user["id"] == user_id and user["active"]), None)
-
-
-def login_required(view):
-    @wraps(view)
-    def wrapped(*args, **kwargs):
-        user = current_user()
-        if user is None:
-            session.clear()
-            flash("سجّل الدخول أولاً للمتابعة.", "error")
-            return redirect(url_for("main.login"))
-        if user.get("must_change_password") and request.endpoint != "main.change_password":
-            return redirect(url_for("main.change_password"))
-        return view(*args, **kwargs)
-    return wrapped
-
-
-def roles_required(*roles):
-    def decorate(view):
-        @wraps(view)
-        @login_required
-        def wrapped(*args, **kwargs):
-            user = current_user()
-            if user["role"] not in roles:
-                flash("ليس لديك صلاحية لتنفيذ هذا الإجراء.", "error")
-                return redirect(url_for("main.dashboard"))
-            return view(*args, **kwargs)
-        return wrapped
-    return decorate
-
-
 @bp.app_context_processor
 def inject_user():
-    active_user = current_user()
-    data = store().read()
+    from flask import current_app, g
+    manager = current_app.extensions["tenants"]
+    try:
+        active_user = current_user()
+        data = store().read()
+    except NoTenant:  # multi-tenant login page before an organization is chosen
+        return {"user": None, "role_labels": ROLE_LABELS, "module_labels": MODULES, "active_modules": set(),
+                "can": lambda permission: False, "org": None, "demo_mode": False, "attendance_enabled": False,
+                "multi_tenant": True, "tenant": None}
     return {
+        "multi_tenant": g.get("multi_tenant", False),
+        "tenant": g.get("tenant"),
         "user": active_user,
         "role_labels": ROLE_LABELS,
+        "module_labels": MODULES,
+        "active_modules": org_modules(data),
+        "can": lambda permission: has_permission(active_user, permission),
+        "org": get_org(data),
         "demo_mode": data.get("demo_seeded", False),
         "attendance_enabled": bool(
             active_user
@@ -119,6 +103,7 @@ def inject_user():
 
 @bp.cli.command("create-admin")
 @click.option("--username", prompt="اسم المستخدم")
+@tenant_scoped
 def create_admin(username):
     """Create the first active administrator; set a new password at first login."""
     from getpass import getpass
@@ -146,6 +131,7 @@ def create_admin(username):
 
 
 @bp.cli.command("seed-demo")
+@tenant_scoped
 def seed_demo():
     """Add clearly marked fictional records to an otherwise empty data store."""
     data = store().read()
@@ -215,22 +201,76 @@ def seed_demo():
     )
 
 
+def _complete_login(user):
+    from flask import g
+    session.clear()
+    session["user_id"] = user["id"]
+    session["tid"] = g.tenant["id"]
+    session["sv"] = user.get("session_version", 0)
+    session.permanent = True
+    start_attendance(store(), user["id"])
+    store().update(lambda d: audit(d, user, "auth.login", user["id"]))
+    return redirect(url_for("main.change_password" if user.get("must_change_password") else "main.dashboard"))
+
+
 @bp.get("/login")
 @bp.post("/login")
-def login():
+@bp.get("/o/<slug>/login")
+@bp.post("/o/<slug>/login")
+def login(slug=None):
+    from flask import g
+    if g.get("tenant") is None:
+        if request.method == "POST":
+            flash("أدخل رمز المنشأة الصحيح.", "error")
+        return render_template("login.html"), (200 if request.method == "GET" else 400)
     if request.method == "POST":
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
+        ip = request.remote_addr or "?"
         data = store().read()
+        username_key = f"{g.tenant['slug']}/{username}"
+        wait = lockout_remaining(data, username_key, ip)
+        if wait:
+            flash(f"محاولات كثيرة فاشلة. حاول بعد {wait // 60 + 1} دقيقة.", "error")
+            return render_template("login.html"), 429
         user = next((item for item in data["users"] if item["username"] == username and item["active"]), None)
         if user and check_password_hash(user["password_hash"], password):
-            session.clear()
-            session["user_id"] = user["id"]
-            session.permanent = True
-            start_attendance(store(), user["id"])
-            return redirect(url_for("main.change_password" if user.get("must_change_password") else "main.dashboard"))
+            status = user.get("approval_status", "approved")
+            if status != "approved":
+                flash("حسابك بانتظار موافقة مدير المنشأة." if status == "pending" else "تم رفض طلب حسابك.", "error")
+                return render_template("login.html")
+            clear_failures(store(), username_key, ip)
+            if user.get("mfa_enabled"):
+                session.clear()
+                session["pending_mfa"] = user["id"]
+                session["pending_tid"] = g.tenant["id"]
+                return redirect(url_for("main.login_mfa"))
+            return _complete_login(user)
+        record_failure(store(), username_key, ip)
         flash("اسم المستخدم أو كلمة المرور غير صحيحة.", "error")
     return render_template("login.html")
+
+
+@bp.get("/login/mfa")
+@bp.post("/login/mfa")
+def login_mfa():
+    user_id = session.get("pending_mfa")
+    user = next((u for u in store().read()["users"] if u["id"] == user_id and u["active"]), None)
+    if user is None:
+        return redirect(url_for("main.login"))
+    if request.method == "POST":
+        ip = request.remote_addr or "?"
+        wait = lockout_remaining(store().read(), f"mfa-{user['username']}", ip)
+        if wait:
+            flash("محاولات كثيرة. حاول لاحقاً.", "error")
+            return render_template("login_mfa.html"), 429
+        step = verify_totp(user["mfa_secret"], request.form.get("code", ""), user.get("mfa_last_step", 0))
+        if step:
+            store().update(lambda d: next(u for u in d["users"] if u["id"] == user["id"]).update(mfa_last_step=step))
+            return _complete_login(user)
+        record_failure(store(), f"mfa-{user['username']}", ip)
+        flash("رمز التحقق غير صحيح.", "error")
+    return render_template("login_mfa.html")
 
 
 @bp.post("/logout")
@@ -258,6 +298,9 @@ def change_password():
                 target = next(item for item in data["users"] if item["id"] == user["id"])
                 target["password_hash"] = generate_password_hash(password)
                 target["must_change_password"] = False
+                target["session_version"] = target.get("session_version", 0) + 1
+                session["sv"] = target["session_version"]  # keep this session, revoke all others
+                audit(data, user, "auth.password_changed", user["id"])
             store().update(update)
             flash("تم تحديث كلمة المرور.", "success")
             return redirect(url_for("main.dashboard"))
@@ -267,7 +310,13 @@ def change_password():
 @bp.get("/dashboard")
 @login_required
 def dashboard():
+    from datetime import date as _date
+
+    from app.services import billing as billing_svc
+    from app.services import pharmacy as pharmacy_svc
+
     data = store().read()
+    today = _date.today().isoformat()
     return render_template(
         "dashboard.html",
         patients=len(data["patients"]),
@@ -276,6 +325,11 @@ def dashboard():
         pending=sum(1 for order in data["orders"] if order["status"] == "بانتظار المراجعة"),
         revenue=sum(order["paid"] for order in data["orders"]),
         recent_orders=sorted(data["orders"], key=lambda item: item["created_at"], reverse=True)[:6],
+        today_appointments=sum(1 for a in data["appointments"] if a["start_at"].startswith(today)
+                               and a["status"] in {"requested", "confirmed", "checked_in"}),
+        open_encounters=sum(1 for e in data["encounters"] if e["status"] == "open"),
+        pharmacy_alerts=pharmacy_svc.alerts(data),
+        money=billing_svc.summary(data),
     )
 
 
@@ -284,47 +338,24 @@ def dashboard():
 @roles_required("admin")
 def users():
     if request.method == "POST":
-        username = request.form.get("username", "").strip()
-        password = request.form.get("password", "")
-        confirm = request.form.get("confirm_password", "")
-        role = request.form.get("role", "")
-        if not username or len(username) > 80:
-            flash("أدخل اسم مستخدم صحيحاً لا يتجاوز 80 حرفاً.", "error")
-        elif role not in ASSIGNABLE_ROLES:
-            flash("الدور المحدد غير صالح.", "error")
-        elif len(password) < 12:
-            flash("يجب أن تتكون كلمة المرور من 12 حرفاً على الأقل.", "error")
-        elif password != confirm:
-            flash("كلمتا المرور غير متطابقتين.", "error")
-        else:
-            def create(data):
-                if any(item["username"].casefold() == username.casefold() for item in data["users"]):
-                    raise LabError("اسم المستخدم مستخدم بالفعل.")
-                data["users"].append(
-                    {
-                        "id": str(uuid4()),
-                        "username": username,
-                        "password_hash": generate_password_hash(password),
-                        "role": role,
-                        "active": True,
-                        "must_change_password": True,
-                    }
-                )
-            try:
-                store().update(create)
-                flash("تم إنشاء المستخدم. سيُطلب منه تغيير كلمة المرور عند أول دخول.", "success")
-                return redirect(url_for("main.users"))
-            except LabError as exc:
-                flash(str(exc), "error")
+        try:
+            create_user(store(), request.form, current_user())
+            flash("تم إنشاء المستخدم. سيُطلب منه تغيير كلمة المرور عند أول دخول.", "success")
+            return redirect(url_for("main.users"))
+        except ServiceError as exc:
+            flash(str(exc), "error")
     data = store().read()
     return render_template("users.html", users=data["users"], assignable_roles=ASSIGNABLE_ROLES)
 
 
 @bp.get("/patients")
 @bp.post("/patients")
-@roles_required("admin", "receptionist")
+@permission_required("patients.read")
 def patients():
     if request.method == "POST":
+        if not has_permission(current_user(), "patients.write"):
+            flash("ليس لديك صلاحية لتسجيل المرضى.", "error")
+            return redirect(url_for("main.patients"))
         try:
             create_patient(store(), request.form, current_user())
             flash("تم تسجيل المريض بنجاح.", "success")
@@ -342,7 +373,7 @@ def patients():
 
 
 @bp.get("/catalog")
-@roles_required("admin", "receptionist", "reviewer")
+@permission_required("lab.catalog.view", module="lab")
 def catalog():
     data = store().read()
     existing_codes = {test["code"] for test in data["tests"]}
@@ -356,7 +387,7 @@ def catalog():
 
 
 @bp.post("/catalog")
-@roles_required("admin", "receptionist")
+@permission_required("lab.catalog.edit", module="lab")
 def catalog_create():
     try:
         create_test(store(), request.form, current_user())
@@ -367,7 +398,7 @@ def catalog_create():
 
 
 @bp.post("/catalog/<test_id>/template")
-@roles_required("admin")
+@permission_required("lab.catalog.approve", module="lab")
 def catalog_template(test_id):
     try:
         test = update_test_template(store(), test_id, request.form, current_user())
@@ -381,7 +412,7 @@ def catalog_template(test_id):
 
 
 @bp.post("/catalog/predefined/<code>/approve")
-@roles_required("admin", "reviewer")
+@permission_required("lab.catalog.approve", module="lab")
 def approve_catalog_template(code):
     try:
         test = approve_predefined_template(store(), code, request.form, current_user())
@@ -393,7 +424,7 @@ def approve_catalog_template(code):
 
 @bp.get("/inventory")
 @bp.post("/inventory")
-@roles_required("admin", "technician")
+@permission_required("lab.inventory", module="lab")
 def inventory():
     if request.method == "POST":
         if current_user()["role"] != "admin":
@@ -625,7 +656,7 @@ def attendance_activity():
 
 @bp.get("/orders")
 @bp.post("/orders")
-@roles_required("admin", "receptionist")
+@permission_required("lab.orders", module="lab")
 def orders():
     if request.method == "POST":
         try:
@@ -642,7 +673,7 @@ def orders():
 
 
 @bp.post("/samples/<sample_id>/status")
-@roles_required("admin", "technician")
+@permission_required("lab.process", module="lab")
 def sample_status(sample_id):
     try:
         update_sample(
@@ -656,7 +687,7 @@ def sample_status(sample_id):
 
 
 @bp.post("/orders/<order_id>/results")
-@roles_required("admin", "technician")
+@permission_required("lab.process", module="lab")
 def result_entry(order_id):
     try:
         enter_result(
@@ -675,7 +706,7 @@ def result_entry(order_id):
 
 
 @bp.post("/orders/<order_id>/approve")
-@roles_required("admin", "reviewer")
+@permission_required("lab.approve", module="lab")
 def result_approval(order_id):
     try:
         approve_order(store(), order_id, current_user())
@@ -686,7 +717,7 @@ def result_approval(order_id):
 
 
 @bp.get("/orders/<order_id>/report")
-@roles_required("admin", "reviewer", "technician", "receptionist")
+@permission_required("lab.report", module="lab")
 def report(order_id):
     data = store().read()
     order = next((item for item in data["orders"] if item["id"] == order_id), None)
@@ -696,50 +727,13 @@ def report(order_id):
     if order["status"] not in {"معتمد", "مكتمل"}:
         flash("لا يمكن عرض تقرير قبل اعتماد النتائج.", "error")
         return redirect(url_for("main.orders"))
-    results = [item for item in data["results"] if item["order_id"] == order_id]
-    patient = next(
-        (item for item in data["patients"] if item["id"] == order["patient_id"]), None
-    )
-    report_rows = []
-    report_sources = []
-    for item in order["test_items"]:
-        result = next((entry for entry in results if entry["test_id"] == item["test_id"]), None)
-        template = item.get("result_template", [])
-        if item.get("reference_source_url"):
-            report_sources.append(
-                {"name": item["name"], "url": item["reference_source_url"]}
-            )
-        if template:
-            for component in template:
-                report_rows.append(
-                    {
-                        "test_name": item["name"],
-                        "component_name": component["name"],
-                        "value": (result or {}).get("values", {}).get(component["id"], "—"),
-                        "unit": component.get("unit", ""),
-                        "reference_range": component.get("reference_range", ""),
-                        "reference_verified": item.get("reference_verified", False),
-                    }
-                )
-        else:
-            report_rows.append(
-                {
-                    "test_name": item["name"],
-                    "component_name": "",
-                    "value": (result or {}).get("value", "—"),
-                    "unit": "",
-                    "reference_range": "",
-                    "reference_verified": False,
-                }
-            )
+    built = build_report(data, order)
     return render_template(
         "report.html",
         order=order,
-        patient=patient,
-        report_rows=report_rows,
-        report_sources=report_sources,
-        has_draft_references=any(
-            not item.get("reference_verified") for item in order["test_items"]
-        ),
-        results=results,
+        patient=built["patient"],
+        report_rows=built["rows"],
+        report_sources=built["sources"],
+        has_draft_references=built["has_draft_references"],
+        has_critical=built["has_critical"],
     )

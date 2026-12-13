@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}صرف وصفة{% endblock %}
+{% block breadcrumb %}صرف وصفة{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">{{ rx.number }} · {{ rx.source }}</p><h1><a href="{{ url_for('portal.patient_detail', patient_id=patient.id) }}">{{ patient.name }}</a></h1><p class="muted">{{ rx.notes }}</p></div><span class="badge">{{ rx.status }}</span></div>
+<section class="panel"><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="table-wrap"><table><thead><tr><th>البند</th><th>الجرعة</th><th>المطلوب</th><th>صُرف</th><th>الصنف بالمخزون</th><th>كمية الصرف</th></tr></thead><tbody>
+{% for i in rx['items'] %}{% set n = loop.index0 %}<tr><td>{{ i.drug_name }}</td><td>{{ i.dose }} {{ i.frequency }} {{ i.duration_days }} يوم</td><td>{{ i.quantity }}</td><td>{{ i.dispensed_quantity }}</td>
+<td>{% if i.drug_id %}{{ drug_map[i.drug_id].generic_name }} <small>(متاح {{ stock[i.drug_id] }})</small>{% else %}<select form="map{{ n }}" name="drug_id">{% for d in drugs %}<option value="{{ d.id }}">{{ d.generic_name }} {{ d.strength }}</option>{% endfor %}</select> <button form="map{{ n }}" class="button secondary">ربط</button>{% endif %}</td>
+<td>{% if i.drug_id %}<input name="qty_{{ n }}" type="number" step="0.001" min="0" value="{{ [i.quantity - i.dispensed_quantity, stock[i.drug_id]]|min }}" style="width:6rem">{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<label>سبب تجاوز تحذير الحساسية (إن ظهر)<input name="allergy_override"></label>
+{% if rx.status in ['issued','partially_dispensed'] %}<button class="button primary" name="action" value="dispense">تأكيد الصرف</button>{% endif %}</form>
+{% for i in rx['items'] %}{% if not i.drug_id %}<form id="map{{ loop.index0 }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="map"><input type="hidden" name="index" value="{{ loop.index0 }}"></form>{% endif %}{% endfor %}</section>
+{% endblock %}

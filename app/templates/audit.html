@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}سجل التدقيق{% endblock %}
+{% block breadcrumb %}سجل التدقيق{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">الأمان</p><h1>سجل التدقيق</h1><p class="muted">{{ total }} حدث مطابق (يُعرض آخر 200). يشمل الدخول وفتح ملفات المرضى والتصدير والتغييرات.</p></div>
+<form method="get" class="search-form"><input name="action" value="{{ request.args.get('action','') }}" placeholder="نوع الحدث مثل patient.viewed"><input name="record" value="{{ request.args.get('record','') }}" placeholder="معرّف السجل"><button class="button secondary">تصفية</button></form></div>
+<section class="panel"><div class="table-wrap"><table><thead><tr><th>الوقت</th><th>المستخدم</th><th>الحدث</th><th>السجل</th></tr></thead><tbody>{% for a in rows %}<tr><td>{{ a.at[:19].replace('T',' ') }}</td><td>{{ a.actor_name }}</td><td>{{ a.action }}</td><td class="code">{{ a.record_id }}</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

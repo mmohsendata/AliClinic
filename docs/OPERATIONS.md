@@ -1,0 +1,44 @@
+# Operations & security runbook
+
+## Deploy
+- **Docker**: `docker build -t absher . && docker run -p 8000:8000 -v absher-data:/var/data -e SECRET_KEY=... -e BOOTSTRAP_ADMIN_USERNAME=admin -e BOOTSTRAP_ADMIN_PASSWORD=<16+ chars> -e ENABLED_MODULES=lab absher`
+- **Render**: `render.yaml` (persistent disk at `/var/data`). Always HTTPS (`COOKIE_SECURE=true`).
+- Single gunicorn worker by design (file store + lock). Health: `/health` (process), `/ready` (store readable).
+- Env: `SECRET_KEY` (persistent, random - also encrypts stored SMS credentials), `DATA_DIR`, `ENABLED_MODULES`/`ORG_NAME` (only for the first/default tenant), `PLATFORM_ADMIN_*`, `BACKUP_*`. Notification providers are configured per tenant in *Messages & reminders* (Twilio SMS/WhatsApp or any https gateway).
+
+## Multi-tenant operations
+- Bootstrap the operator: set `PLATFORM_ADMIN_USERNAME` / `PLATFORM_ADMIN_PASSWORD` (14+ chars) once, or `flask --app run.py platform create-admin`. Sign in at `/platform/login`, change the password, **enable MFA** (Security).
+- Provision a customer: console form or `flask --app run.py platform create-tenant --name "..." --slug alnoor --modules lab --admin-username owner` -> prints the one-time admin password. The customer signs in at `/o/<slug>/login` (or `/login` + organization code).
+- Suspend (unpaid/abuse): console -> *Suspend*; UI, public pages and API tokens of that tenant stop immediately, data is kept.
+- Per-tenant CLI needs `--tenant <slug>` once more than one tenant exists (`data check`, `data export-sql`, `seed-*`, `create-admin`). Jobs below iterate over all active tenants.
+- Offboarding/portability: `data export-sql --tenant <slug>` + `data backup --tenant <slug>`; deleting a tenant is deliberately manual (remove `tenants/<id>/` after you are sure).
+
+## Backup options
+| Option | How |
+|---|---|
+| Download from the UI (tenant admin) | *Data & backup* page; give a passphrase (12+) to get an AES-256-GCM encrypted `.zip.enc` |
+| Platform download | Platform console -> Backup (all tenants + registry) |
+| Scheduled to a local folder (second disk / USB / NAS mount) | `BACKUP_DIR=/mnt/backup` (default `<DATA_DIR>/_backups`), `BACKUP_PASSPHRASE=...`, `BACKUP_KEEP=14`, then cron `flask --app run.py data backup-run`, or set `AUTO_BACKUP_HOURS=24` for an in-process timer (no cron needed) |
+| Save on server disk from the UI | *Data & backup* page -> "save backup now" (tenant admin) or Platform console (all tenants); lists, downloads and verifies saved files |
+| Verify | `data backup-verify <file> [--passphrase ...]` checks checksums, JSON and foreign-key integrity without touching live data - schedule it against the latest separate-disk copy |
+| Restore | `data restore <file> --yes [--tenant slug]`; verification runs first, current files are moved to `_restore_backups/<timestamp>/` |
+One archive per tenant plus one platform archive is written per run; retention keeps the newest `BACKUP_KEEP` of each series. **Store the passphrase separately from the backups** - without it they cannot be opened. Backups are local-disk only (no cloud upload). Keep `BACKUP_DIR` on a different physical disk from `DATA_DIR`, and copy it periodically to another machine/USB.
+
+## Scheduled jobs (cron / Render cron)
+| Every | Command |
+|---|---|
+| 1 min | `flask --app run.py data deliver-webhooks` |
+| 15 min | `flask --app run.py data send-reminders` (queues appointment reminders for the next 24h and sends via each tenant's connector) |
+| daily | `flask --app run.py data backup-run` (see Backup options) |
+| weekly | `data backup-verify` on the newest backup copy, and a restore drill into a scratch instance |
+Restore: `flask --app run.py data restore <zip> --yes` (current files are moved aside, not deleted). Test a restore before go-live.
+
+## Security controls now in place
+CSRF; hashed passwords (12+ chars); first-login password change; **login throttling** (5 failures/15 min per user+IP, 30 per IP); **TOTP two-factor** (RFC 6238, replay-protected, enrol at *Account security*); **session revocation** on password change/reset/deactivation and on demand; admin password reset with one-time temporary password; user deactivation (last admin protected); strict security headers + CSP + `no-store` on pages; signed/hashed API tokens; https-only, public-address-only webhooks; honeypot + rate limits on public forms; patient-record **view audit** and export audit (`/admin/audit`); CSV formula-injection guard; patient result links are random, expiring, identity-checked, rate-limited and revocable.
+
+## Before real patient data (not code - do these)
+1. Independent penetration test / security review; enable MFA for every admin.
+2. Written privacy policy, data-processing terms and retention policy; confirm Egyptian/GCC health-data and personal-data law requirements (e.g. Egypt's Personal Data Protection Law) with counsel - this software does not make you compliant by itself.
+3. Clinical sign-off: lab reference ranges, the drug-class allergy list (`app/services/drug_classes.py` is a *starter*), and pharmacy return policy (restock is off by default).
+4. Confirm tax-invoice / e-receipt and drug-authority obligations for your country; they are **not** integrated.
+5. Backup + restore drill; uptime monitoring on `/ready`.

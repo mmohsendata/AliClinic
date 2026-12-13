@@ -8,28 +8,57 @@
   <meta name="attendance-active" content="{{ 'true' if attendance_enabled else 'false' }}">
   <title>{% block title %}Absher{% endblock %} | Absher</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
-</head>
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}"></head>
 <body>
 {% if user %}
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
-      <a class="brand" href="{{ url_for('main.dashboard') }}"><span class="brand-mark">A</span><span><b>Absher</b><small>إدارة المختبر</small></span></a>
-      <div class="nav-caption">القائمة الرئيسية</div>
+      <a class="brand" href="{{ url_for('main.dashboard') }}"><span class="brand-mark">A</span><span><b>{{ org.name if org else 'Absher' }}</b><small>منصة إدارة المنشآت الطبية</small></span></a>
+      {% macro link(endpoint, icon, label, match=None) %}<a href="{{ url_for(endpoint) }}" class="{% if request.endpoint == endpoint %}active{% endif %}"><span>{{ icon }}</span> {{ label }}</a>{% endmacro %}
+      <div class="nav-caption">عام</div>
       <nav class="nav-links" aria-label="القائمة الرئيسية">
-        <a href="{{ url_for('main.dashboard') }}" class="{% if request.endpoint == 'main.dashboard' %}active{% endif %}"><span>◫</span> لوحة التحكم</a>
-        <a href="{{ url_for('main.patients') }}" class="{% if request.endpoint == 'main.patients' %}active{% endif %}"><span>♙</span> المرضى</a>
-        <a href="{{ url_for('main.catalog') }}" class="{% if request.endpoint == 'main.catalog' %}active{% endif %}"><span>⌕</span> كتالوج التحاليل</a>
-        <a href="{{ url_for('main.orders') }}" class="{% if request.endpoint == 'main.orders' %}active{% endif %}"><span>▤</span> طلبات المختبر</a>
-        {% if user.role in ['admin','technician'] %}<a href="{{ url_for('main.inventory') }}" class="{% if request.endpoint == 'main.inventory' %}active{% endif %}"><span>▦</span> المخزون</a>{% endif %}
-        {% if attendance_enabled %}<a href="{{ url_for('main.attendance') }}" class="{% if request.endpoint == 'main.attendance' %}active{% endif %}"><span>◷</span> الحضور والرواتب</a>{% endif %}
-        {% if user.role == 'admin' %}<a href="{{ url_for('main.users') }}" class="{% if request.endpoint == 'main.users' %}active{% endif %}"><span>♧</span> المستخدمون</a>{% endif %}
+        {{ link('main.dashboard','◫','لوحة التحكم') }}
+        {% if can('patients.read') %}{{ link('main.patients','♙','المرضى') }}{% endif %}
+        {% if can('appointments.manage') or can('appointments.own') %}{{ link('portal.appointments_page','▣','المواعيد والحجوزات') }}{% endif %}
+        {% if can('billing.read') %}{{ link('portal.billing_page','¤','الفواتير والتحصيل') }}{% endif %}
+        {% if can('profile.own') %}{{ link('portal.profile','☺','ملفي المهني') }}{% endif %}
+        {{ link('account.security','⚿','أمان الحساب') }}
       </nav>
+      {% if 'clinic' in active_modules and (can('clinic.view') or can('clinic.encounters')) %}
+      <div class="nav-caption">العيادة</div>
+      <nav class="nav-links">
+        {{ link('clinic.home','✚','يوم العيادة') }}
+        {{ link('clinic.prescriptions','℞','الوصفات') }}
+      </nav>{% endif %}
+      {% if 'lab' in active_modules and (can('lab.orders') or can('lab.process') or can('lab.approve') or can('lab.catalog.view') or can('lab.inventory')) %}
+      <div class="nav-caption">المختبر</div>
+      <nav class="nav-links">
+        {% if can('lab.catalog.view') %}{{ link('main.catalog','⌕','كتالوج التحاليل') }}{% endif %}
+        {% if can('lab.orders') %}{{ link('main.orders','▤','طلبات المختبر') }}{% endif %}
+        {% if can('lab.inventory') %}{{ link('main.inventory','▦','مخزون المختبر') }}{% endif %}
+      </nav>{% endif %}
+      {% if 'pharmacy' in active_modules and (can('pharmacy.sell') or can('pharmacy.stock')) %}
+      <div class="nav-caption">الصيدلية</div>
+      <nav class="nav-links">
+        {{ link('pharmacy.home','℞','نظرة عامة') }}
+        {% if can('pharmacy.sell') %}{{ link('pharmacy.pos','¤','نقطة البيع') }}{% endif %}
+        {% if can('pharmacy.dispense') %}{{ link('pharmacy.queue','✎','طابور الوصفات') }}{% endif %}
+        {{ link('pharmacy.drugs','◧','الأدوية') }}
+        {% if can('pharmacy.stock') %}{{ link('pharmacy.stock','▦','المخزون والتشغيلات') }}{{ link('pharmacy.purchase_orders','⇩','أوامر الشراء') }}{% endif %}
+        {% if can('pharmacy.sell') %}{{ link('pharmacy.sales','↩','المبيعات والمرتجعات') }}{% endif %}
+      </nav>{% endif %}
+      {% if attendance_enabled or user.role == 'admin' %}
+      <div class="nav-caption">الإدارة</div>
+      <nav class="nav-links">
+        {% if attendance_enabled %}{{ link('main.attendance','◷','الحضور والرواتب') }}{% endif %}
+        {% if user.role == 'admin' %}{{ link('main.users','♧','المستخدمون') }}{{ link('portal.organization','⌂','المنشأة والاعتمادات') }}{{ link('portal.integrations_page','⇄','التكاملات والـ API') }}{{ link('portal.connectors_page','✉','الرسائل والتذكيرات') }}{{ link('portal.import_page','⇪','استيراد CSV') }}{{ link('portal.reports_page','▤','التقارير والتحليلات') }}{{ link('portal.audit_page','⌕','سجل التدقيق') }}{{ link('portal.data_page','▥','البيانات والنسخ الاحتياطي') }}{% endif %}
+      </nav>{% endif %}
       <div class="sidebar-bottom"><span class="status-dot"></span><span>النظام يعمل محلياً</span></div>
     </aside>
     <main class="main-area">
       <header class="topbar">
         <button class="menu-toggle" id="menuToggle" aria-label="فتح القائمة">☰</button>
-        <div class="breadcrumbs">المختبر <span>/</span> {% block breadcrumb %}نظرة عامة{% endblock %}</div>
+        <div class="breadcrumbs">{{ org.name if org else "Absher" }} <span>/</span> {% block breadcrumb %}نظرة عامة{% endblock %}</div>
         <div class="user-menu"><span class="avatar">{{ user.username[:1] }}</span><span><b>{{ user.username }}</b><small>{{ role_labels.get(user.role, user.role) }}</small></span><form method="post" action="{{ url_for('main.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="logout" type="submit">خروج</button></form></div>
       </header>
       <section class="page-content">

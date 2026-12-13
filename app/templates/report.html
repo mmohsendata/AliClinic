@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>تقرير {{ order.number }}</title><link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>تقرير {{ order.number }}</title><link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}"><link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}"></head>
 <body class="report-page">
   <main class="report-sheet">
-    <header class="report-header"><div class="brand"><span class="brand-mark">A</span><span><b>Absher</b><small>إدارة المختبر</small></span></div><div class="report-label">تقرير نتائج مختبرية</div></header>
+    <header class="report-header"><div class="brand"><span class="brand-mark">A</span><span><b>Absher</b><small>{{ org.name if org else 'المختبر' }}</small></span></div><div class="report-label">تقرير نتائج مختبرية</div></header>
     <h1>تقرير نتائج التحاليل</h1>
     <div class="report-details">
       <div><span>المريض</span><b>{{ order.patient_name }}</b></div>
@@ -13,16 +13,17 @@
       <div><span>تاريخ الطلب</span><b dir="ltr">{{ order.created_at[:10] }}</b></div>
       <div><span>حالة التقرير</span><b>معتمد</b></div>
     </div>
-    <div class="table-wrap"><table><thead><tr><th>التحليل</th><th>القياس</th><th>النتيجة</th><th>الوحدة</th><th>النطاق / القيم التفسيرية</th><th>حالة المرجع</th></tr></thead><tbody>
+    <div class="table-wrap"><table><thead><tr><th>التحليل</th><th>القياس</th><th>النتيجة</th><th>الدلالة</th><th>الوحدة</th><th>النطاق / القيم التفسيرية</th><th>حالة المرجع</th></tr></thead><tbody>
       {% for row in report_rows %}
-        <tr><td>{{ row.test_name }}</td><td>{{ row.component_name or "—" }}</td><td><b>{{ row.value }}</b></td><td>{{ row.unit or "—" }}</td><td>{{ row.reference_range or "غير مضبوط" }}</td><td>{% if row.reference_verified %}متحقق محلياً{% else %}مرجع غير معتمد محلياً{% endif %}</td></tr>
+        <tr><td>{{ row.test_name }}</td><td>{{ row.component_name or "—" }}</td><td><b>{{ row.value }}</b></td><td>{% if row.flag in ['H','HH'] %}<b class="flag-high">↑ {{ 'مرتفع جداً' if row.flag == 'HH' else 'مرتفع' }}</b>{% elif row.flag in ['L','LL'] %}<b class="flag-low">↓ {{ 'منخفض جداً' if row.flag == 'LL' else 'منخفض' }}</b>{% elif row.flag == 'N' %}طبيعي{% else %}—{% endif %}</td><td>{{ row.unit or "—" }}</td><td>{{ row.reference_range or "غير مضبوط" }}</td><td>{% if row.reference_verified %}متحقق محلياً{% else %}مرجع غير معتمد محلياً{% endif %}</td></tr>
       {% endfor %}
     </tbody></table></div>
+    {% if has_critical %}<p class="report-warning">⚠ توجد قيم حرجة في هذا التقرير؛ يجب إبلاغ الطبيب المعالج فوراً.</p>{% endif %}
     {% if order.is_demo %}<p class="report-warning">هذا تقرير تجريبي ببيانات غير حقيقية، وغير صالح للتشخيص أو للاستخدام السريري.</p>{% endif %}
     {% if has_draft_references %}<p class="report-warning">لا توجد بيانات مرجعية معتمدة محلياً لبعض نتائج هذا التقرير. يجب على المختبر تحديد الوحدات والنطاقات المناسبة لطريقة القياس والسكان المحليين قبل أي استخدام سريري.</p>{% endif %}
     {% if report_sources %}<section class="report-sources"><b>مصادر معلومات القوالب</b><ul>{% for source in report_sources %}<li>{{ source.name }} — <a href="{{ source.url }}" dir="ltr">{{ source.url }}</a></li>{% endfor %}</ul></section>{% endif %}
     <footer class="report-footer"><span>تم إنشاء التقرير من النظام — {{ order.approved_at[:10] }}</span><span>رقم الإصدار: 2</span></footer>
-    <button class="button primary no-print" onclick="window.print()">طباعة التقرير</button>
+    <button class="button primary no-print" data-print>طباعة التقرير</button>
   </main>
 </body>
 </html>

@@ -2,16 +2,18 @@
 {% block title %}تسجيل الدخول{% endblock %}
 {% block auth_content %}
 <section class="auth-card">
-  <a class="brand auth-brand" href="#"><span class="brand-mark">A</span><span><b>Absher</b><small>إدارة المختبر</small></span></a>
+  <a class="brand auth-brand" href="#"><span class="brand-mark">A</span><span><b>Absher</b><small>منصة إدارة المنشآت الطبية</small></span></a>
   <p class="eyebrow">مرحباً بعودتك</p><h1>تسجيل الدخول</h1>
   <p class="muted">أدخل بيانات حسابك للوصول إلى مساحة العمل.</p>
   {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<div class="flash {{ category }}" role="alert">{{ message }}</div>{% endfor %}{% endwith %}
   <form method="post" class="form-stack">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if multi_tenant and not request.view_args %}<label>رمز المنشأة<input name="org" autocomplete="organization" placeholder="مثال: alshifa-lab" value="{{ request.form.get('org','') }}" required></label>{% elif tenant %}<p class="muted">{{ tenant.name }}</p>{% endif %}
     <label>اسم المستخدم<input name="username" autocomplete="username" required autofocus></label>
     <label>كلمة المرور<input type="password" name="password" autocomplete="current-password" required></label>
     <button class="button primary full" type="submit">دخول آمن <span>←</span></button>
   </form>
+  <p class="muted" style="margin-top:1rem"><a class="text-link" href="{{ url_for('portal.signup') }}">تسجيل مقدم خدمة جديد (طبيب / صيدلي / أخصائي مختبر)</a> · <a class="text-link" href="{{ url_for('portal.directory') }}">دليل مقدمي الخدمة</a></p>
   <div class="security-note">بياناتك محفوظة محلياً داخل النظام.</div>
 </section>
 {% endblock %}

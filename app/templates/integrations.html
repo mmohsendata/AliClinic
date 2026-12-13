@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}التكاملات{% endblock %}
+{% block breadcrumb %}التكاملات والـ API{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">ربط الأنظمة</p><h1>التكاملات والـ API</h1><p class="muted">اربط عيادتك بمختبر أو صيدلية خارجية، أو اربط نظاماً محاسبياً. المرجع: <code>docs/API.md</code></p></div></div>
+{% if new_token %}<div class="notice"><b>انسخ المفتاح الآن — لن يظهر مرة أخرى:</b><br><code>{{ new_token }}</code></div>{% endif %}
+<div class="content-grid two-col">
+<section class="panel"><div class="panel-heading"><div><p class="eyebrow">مفاتيح API</p><h2>مفتاح جديد</h2></div></div>
+  <form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="token">
+    <label class="span-two">الاسم (الجهة)<input name="name" required maxlength="80"></label>
+    <fieldset class="span-two"><legend>الصلاحيات</legend>{% for s in scopes %}<label><input type="checkbox" name="scopes" value="{{ s }}"> {{ s }}</label> {% endfor %}</fieldset>
+    <button class="button primary span-two">إنشاء المفتاح</button></form>
+  <div class="record-list">{% for t in tokens %}<article class="record-row"><div class="record-main"><b>{{ t.name }}</b><small>{{ t.prefix }}… · {{ t.scopes|join(', ') }} · {{ 'نشط' if t.active else 'ملغي' }}</small></div>
+  {% if t.active %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="revoke"><input type="hidden" name="id" value="{{ t.id }}"><button class="button secondary">إلغاء</button></form>{% endif %}</article>{% endfor %}</div></section>
+<section class="panel"><div class="panel-heading"><div><p class="eyebrow">Webhooks</p><h2>إرسال الأحداث</h2></div></div>
+  <form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="webhook">
+    <label class="span-two">رابط الاستقبال (https)<input name="url" required maxlength="300"></label>
+    <fieldset class="span-two"><legend>الأحداث</legend>{% for e in events %}<label><input type="checkbox" name="events" value="{{ e }}"> {{ e }}</label> {% endfor %}</fieldset>
+    <button class="button primary span-two">إضافة</button></form>
+  <p class="muted">الطابور: بانتظار {{ queue.pending }} · أُرسل {{ queue.delivered }} · فشل {{ queue.failed }}. التسليم: <code>flask --app run.py data deliver-webhooks</code></p>
+  <div class="record-list">{% for s in subs %}<article class="record-row"><div class="record-main"><b>{{ s.url }}</b><small>{{ s.events|join(', ') }} · سر التوقيع: <code>{{ s.secret }}</code></small></div></article>{% endfor %}</div></section></div>
+{% endblock %}

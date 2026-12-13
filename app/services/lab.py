@@ -4,6 +4,9 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 from uuid import uuid4
 
+from app.core.common import ServiceError, audit, find, now_iso  # noqa: F401
+from app.core.events import emit
+from app.services.billing import create_invoice_in
 from app.services.lab_templates import STARTER_TEMPLATES
 
 
@@ -19,12 +22,8 @@ ORDER_STATUSES = [
 ]
 
 
-class LabError(ValueError):
+class LabError(ServiceError):
     pass
-
-
-def now_iso():
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 def create_patient(store, values, actor):
@@ -46,10 +45,15 @@ def create_patient(store, values, actor):
             "date_of_birth": values.get("date_of_birth", "").strip(),
             "phone": phone,
             "national_id": values.get("national_id", "").strip(),
+            "email": values.get("email", "").strip()[:120],
+            "address": values.get("address", "").strip()[:200],
+            "emergency_contact": values.get("emergency_contact", "").strip()[:120],
+            "org_id": data["organizations"][0]["id"] if data["organizations"] else None,
             "created_at": now_iso(),
         }
         data["patients"].append(patient)
         audit(data, actor, "patient.created", patient["id"])
+        emit(data, "patient.created", {"id": patient["id"], "mrn": patient["medical_record_number"]})
         return patient
 
     return store.update(create)
@@ -239,7 +243,7 @@ def update_test_template(store, test_id, values, actor):
     return store.update(save)
 
 
-def create_order(store, patient_id, test_ids, actor):
+def create_order(store, patient_id, test_ids, actor, encounter_id=None, provider_id=None, source="walk-in"):
     def create(data):
         data["demo_seeded"] = False
         patient = find(data["patients"], patient_id, "المريض")
@@ -286,8 +290,19 @@ def create_order(store, patient_id, test_ids, actor):
             "status": "بانتظار سحب العينة",
             "created_at": now_iso(),
             "created_by": actor["id"],
+            "encounter_id": encounter_id,
+            "referring_provider_id": provider_id,
+            "source": source,
         }
+        invoice = create_invoice_in(
+            data, "lab", patient["id"],
+            [{"description": t["name"], "quantity": 1, "unit_price": t["price"],
+              "ref_type": "test", "ref_id": t["id"]} for t in tests],
+            actor, "lab_order", order["id"],
+        )
+        order["invoice_id"] = invoice["id"]
         data["orders"].append(order)
+        emit(data, "lab.order.created", {"number": order["number"], "source": source})
         for item in order["test_items"]:
             data["samples"].append(
                 {
@@ -573,29 +588,10 @@ def approve_order(store, order_id, actor):
         order["approved_at"] = now_iso()
         order["approved_by"] = actor["id"]
         audit(data, actor, "order.approved", order_id)
+        emit(data, "lab.result.approved", {"number": order["number"]})
         return order
 
     return store.update(approve)
-
-
-def audit(data, actor, action, record_id):
-    data["audit_logs"].append(
-        {
-            "id": str(uuid4()),
-            "actor_id": actor["id"],
-            "actor_name": actor["username"],
-            "action": action,
-            "record_id": record_id,
-            "at": now_iso(),
-        }
-    )
-
-
-def find(records, record_id, label):
-    record = next((item for item in records if item["id"] == record_id), None)
-    if record is None:
-        raise LabError(f"{label} غير موجود.")
-    return record
 
 
 def refresh_order_status(data, order_id):
@@ -613,3 +609,33 @@ def parse_price(value):
     if not math.isfinite(price):
         raise LabError("السعر يجب أن يكون رقماً صالحاً.")
     return round(price, 2)
+
+
+def build_report(data, order):
+    """Rows for the printable/shared report, with abnormal flags where evaluable."""
+    from app.services.ranges import flag
+
+    patient = next((p for p in data["patients"] if p["id"] == order["patient_id"]), None)
+    gender = (patient or {}).get("gender")
+    results = [r for r in data["results"] if r["order_id"] == order["id"]]
+    rows, sources = [], []
+    for item in order["test_items"]:
+        result = next((r for r in results if r["test_id"] == item["test_id"]), None)
+        template = item.get("result_template", [])
+        if item.get("reference_source_url"):
+            sources.append({"name": item["name"], "url": item["reference_source_url"]})
+        if template:
+            for component in template:
+                value = (result or {}).get("values", {}).get(component["id"], "—")
+                rows.append({"test_name": item["name"], "component_name": component["name"], "value": value,
+                             "unit": component.get("unit", ""), "reference_range": component.get("reference_range", ""),
+                             "reference_verified": item.get("reference_verified", False),
+                             "flag": flag(value, component.get("reference_range", ""), gender)})
+        else:
+            rows.append({"test_name": item["name"], "component_name": "", "value": (result or {}).get("value", "—"),
+                         "unit": "", "reference_range": "", "reference_verified": False, "flag": ""})
+    return {
+        "patient": patient, "rows": rows, "sources": sources,
+        "has_draft_references": any(not i.get("reference_verified") for i in order["test_items"]),
+        "has_critical": any(r["flag"] in {"LL", "HH"} for r in rows),
+    }

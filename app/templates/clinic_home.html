@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}يوم العيادة{% endblock %}
+{% block breadcrumb %}العيادة{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">العيادة</p><h1>يوم العمل</h1><p class="muted">{{ mine.full_name if mine else 'كل الأطباء' }}</p></div></div>
+<div class="content-grid two-col">
+<section class="panel"><div class="panel-heading"><div><p class="eyebrow">اليوم</p><h2>مواعيد اليوم <span class="count">{{ appts|length }}</span></h2></div></div>
+  <div class="record-list">{% for a in appts %}<article class="record-row"><div class="record-main"><b>{{ a.start_at[11:] }} — <a href="{{ url_for('portal.patient_detail', patient_id=a.patient_id) }}">{{ patients[a.patient_id].name }}</a></b><small>{{ a.reason }} · {{ providers[a.provider_id].full_name if a.provider_id else '' }}</small></div>
+  {% if can_encounter %}<form method="post" action="{{ url_for('clinic.start') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="patient_id" value="{{ a.patient_id }}"><input type="hidden" name="provider_id" value="{{ a.provider_id }}"><input type="hidden" name="appointment_id" value="{{ a.id }}"><button class="button primary">بدء الكشف</button></form>{% endif %}</article>{% else %}<p class="muted">لا توجد مواعيد اليوم.</p>{% endfor %}</div></section>
+<section class="panel"><div class="panel-heading"><div><p class="eyebrow">جارية</p><h2>زيارات مفتوحة <span class="count">{{ open_encounters|length }}</span></h2></div></div>
+  <div class="record-list">{% for e in open_encounters %}<article class="record-row"><div class="record-main"><b>{{ e.number }} — {{ patients[e.patient_id].name }}</b><small>{{ e.started_at[11:16] }}</small></div><a class="button secondary" href="{{ url_for('clinic.encounter', encounter_id=e.id) }}">متابعة</a></article>{% else %}<p class="muted">لا توجد زيارات مفتوحة.</p>{% endfor %}</div>
+  {% if can_encounter %}<form method="post" action="{{ url_for('clinic.start') }}" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label class="span-two">كشف بدون موعد<select name="patient_id">{% for p in all_patients %}<option value="{{ p.id }}">{{ p.name }} — {{ p.phone }}</option>{% endfor %}</select></label>
+    {% if not mine %}<label class="span-two">الطبيب<select name="provider_id">{% for d in doctors %}<option value="{{ d.id }}">{{ d.full_name }}</option>{% endfor %}</select></label>{% endif %}
+    <button class="button secondary span-two">بدء زيارة</button></form>{% endif %}</section></div>
+{% endblock %}

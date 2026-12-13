@@ -12,13 +12,13 @@
       <label>الاسم بالإنجليزية<input name="english_name" maxlength="160"></label>
       <label>النوع<select name="gender"><option>غير محدد</option><option>ذكر</option><option>أنثى</option></select></label>
       <label>تاريخ الميلاد<input type="date" name="date_of_birth"></label>
-      <label class="span-two">الرقم القومي<input name="national_id" maxlength="40"></label>
+      <label>الرقم القومي<input name="national_id" maxlength="40"></label><label>البريد الإلكتروني<input type="email" name="email" maxlength="120"></label>
       <button class="button primary span-two" type="submit">حفظ ملف المريض <span>←</span></button>
     </form>
   </section>
   <section class="panel"><div class="panel-heading"><div><p class="eyebrow">السجلات</p><h2>المرضى المسجلون <span class="count">{{ patients|length }}</span></h2></div></div>
     <form method="get" class="search-form"><input name="q" value="{{ request.args.get('q','') }}" placeholder="ابحث بالاسم أو الهاتف أو رقم الملف" aria-label="بحث"><button class="button secondary" type="submit">بحث</button></form>
-    {% if patients %}<div class="record-list">{% for patient in patients %}<article class="record-row"><div class="patient-avatar">{{ patient.name[:1] }}</div><div class="record-main"><b>{{ patient.name }}</b><small>{{ patient.medical_record_number }} · {{ patient.phone }}</small></div>{% if patient.is_demo %}<span class="badge demo-badge">تجريبي</span>{% endif %}<span class="tag">{{ patient.gender }}</span></article>{% endfor %}</div>
+    {% if patients %}<div class="record-list">{% for patient in patients %}<article class="record-row"><div class="patient-avatar">{{ patient.name[:1] }}</div><div class="record-main"><b><a href="{{ url_for('portal.patient_detail', patient_id=patient.id) }}">{{ patient.name }}</a></b><small>{{ patient.medical_record_number }} · {{ patient.phone }}</small></div>{% if patient.is_demo %}<span class="badge demo-badge">تجريبي</span>{% endif %}<span class="tag">{{ patient.gender }}</span></article>{% endfor %}</div>
     {% else %}<div class="empty-state compact"><div class="empty-icon">♙</div><h3>لا توجد نتائج</h3><p>ستظهر ملفات المرضى هنا بعد تسجيلها.</p></div>{% endif %}
   </section>
 </div>

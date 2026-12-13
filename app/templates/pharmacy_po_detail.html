@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ po.number }}{% endblock %}
+{% block breadcrumb %}أمر شراء{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">{{ supplier.name }}</p><h1>{{ po.number }}</h1></div><span class="badge">{{ po.status }}</span></div>
+<section class="panel"><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="table-wrap"><table><thead><tr><th>الصنف</th><th>المطلوب</th><th>المستلم</th><th>كمية الاستلام</th><th>التشغيلة</th><th>الانتهاء</th></tr></thead><tbody>
+{% for l in po['lines'] %}<tr><td>{{ drug_map[l.drug_id].generic_name }}</td><td>{{ l.quantity }}</td><td>{{ l.received_quantity }}</td>
+<td>{% if po.status != 'received' %}<input name="qty_{{ loop.index0 }}" type="number" step="0.001" min="0" style="width:6rem">{% endif %}</td>
+<td>{% if po.status != 'received' %}<input name="batch_{{ loop.index0 }}">{% endif %}</td><td>{% if po.status != 'received' %}<input type="date" name="expiry_{{ loop.index0 }}">{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% if po.status != 'received' %}<button class="button primary">تسجيل الاستلام</button>{% endif %}</form></section>
+{% endblock %}

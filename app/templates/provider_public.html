@@ -1,0 +1,15 @@
+{% extends "public_base.html" %}
+{% block title %}{{ profile.full_name }}{% endblock %}
+{% block body %}
+<section class="panel"><div class="panel-heading"><div><p class="eyebrow">{{ profile.specialty }}</p><h2>{{ profile.full_name }}</h2></div><span class="badge badge-green">ترخيص موثّق</span></div>
+  <p>{{ profile.bio }}</p><p class="muted">{% if profile.languages %}اللغات: {{ profile.languages }} · {% endif %}الكشف: {{ "%.2f"|format(profile.consultation_fee) }} ج.م · مدة الموعد {{ profile.slot_minutes }} دقيقة</p>
+</section>
+<section class="panel"><div class="panel-heading"><div><p class="eyebrow">حجز</p><h2>اختر موعداً</h2></div></div>
+  {% if days %}<form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+    <label class="span-two">الموعد<select name="start_at" required>{% for day, slots in days %}<optgroup label="{{ day.isoformat() }}">{% for slot in slots %}<option value="{{ slot }}">{{ slot[11:] }} — {{ day.isoformat() }}</option>{% endfor %}</optgroup>{% endfor %}</select></label>
+    <label>الاسم<input name="name" required maxlength="160"></label><label>رقم الهاتف<input name="phone" required maxlength="30" inputmode="tel"></label>
+    <label class="span-two">سبب الزيارة<input name="reason" maxlength="300"></label>
+    <button class="button primary span-two" type="submit">إرسال طلب الحجز</button></form>
+  {% else %}<div class="empty-state compact"><h3>لا توجد مواعيد متاحة خلال الأسبوع القادم</h3></div>{% endif %}
+</section>
+{% endblock %}

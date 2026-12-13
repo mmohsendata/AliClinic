@@ -1,0 +1,8 @@
+{% extends "public_base.html" %}
+{% block title %}دليل مقدمي الخدمة{% endblock %}
+{% block body %}
+<div class="page-heading"><div><p class="eyebrow">حجز مواعيد</p><h1>دليل مقدمي الخدمة المعتمدين</h1><p class="muted">تظهر هنا فقط الملفات التي تحقق المدير من ترخيصها وفعّل صاحبها نشرها.</p></div></div>
+<form method="get" class="search-form"><input name="q" value="{{ request.args.get('q','') }}" placeholder="ابحث بالاسم أو التخصص"><select name="kind"><option value="">الكل</option>{% for key, (role, label) in kinds.items() %}<option value="{{ key }}" {% if request.args.get('kind') == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="button secondary" type="submit">بحث</button></form>
+{% if providers %}<div class="record-list">{% for p in providers %}<article class="record-row"><div class="patient-avatar">{{ p.full_name[:1] }}</div><div class="record-main"><b>{{ p.full_name }}</b><small>{{ p.specialty or kinds.get(p.kind, ('', p.kind))[1] }}{% if p.consultation_fee %} · {{ "%.0f"|format(p.consultation_fee) }} ج.م{% endif %}</small></div><a class="button secondary" href="{{ url_for('portal.provider_page', provider_id=p.id) }}">احجز موعداً</a></article>{% endfor %}</div>
+{% else %}<div class="empty-state compact"><h3>لا يوجد مقدمو خدمة منشورون حالياً</h3></div>{% endif %}
+{% endblock %}

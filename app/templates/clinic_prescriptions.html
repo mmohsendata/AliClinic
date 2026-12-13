@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}الوصفات{% endblock %}
+{% block breadcrumb %}الوصفات{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">العيادة</p><h1>الوصفات الطبية</h1></div></div>
+<section class="panel"><div class="table-wrap"><table><thead><tr><th>الرقم</th><th>المريض</th><th>الأدوية</th><th>المصدر</th><th>الحالة</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr><td class="code">{{ r.number }}</td><td>{{ patients[r.patient_id].name }}</td><td>{{ r['items']|map(attribute='drug_name')|join('، ') }}</td><td>{{ r.source }}</td><td><span class="badge">{{ r.status }}</span></td>
+<td>{% if r.status == 'issued' and can('clinic.prescribe') %}<form method="post" action="{{ url_for('clinic.cancel', prescription_id=r.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button secondary">إلغاء</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

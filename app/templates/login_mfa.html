@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}التحقق بخطوتين{% endblock %}
+{% block auth_content %}
+<section class="auth-card">
+  <p class="eyebrow">أمان إضافي</p><h1>رمز التحقق</h1>
+  <p class="muted">أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة.</p>
+  {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<div class="flash {{ category }}" role="alert">{{ message }}</div>{% endfor %}{% endwith %}
+  <form method="post" class="form-stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>الرمز<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required autofocus></label>
+    <button class="button primary full" type="submit">تأكيد</button></form>
+</section>
+{% endblock %}

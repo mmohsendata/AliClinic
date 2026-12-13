@@ -1,0 +1,8 @@
+{% extends "public_base.html" %}
+{% block title %}تقرير النتائج{% endblock %}
+{% block body %}
+<section class="panel" style="max-width:480px;margin:auto"><div class="panel-heading"><div><p class="eyebrow">تقرير مختبر</p><h2>تحقق من هويتك</h2></div></div>
+<form method="post" class="form-stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>آخر 4 أرقام من هاتفك، أو تاريخ ميلادك (YYYY-MM-DD)<input name="proof" required autocomplete="off" maxlength="10"></label>
+<button class="button primary full">عرض التقرير</button></form></section>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "public_base.html" %}
+{% block title %}تسجيل مقدم خدمة{% endblock %}
+{% block body %}
+<section class="panel"><div class="panel-heading"><div><p class="eyebrow">حساب مهني</p><h2>سجّل كطبيب أو صيدلي أو أخصائي مختبر</h2></div></div>
+  <p class="muted">ستحصل على ملفك المهني الخاص وجدول مواعيدك وأدوات عملك. يتطلب التسجيل رمز دعوة من مدير المنشأة، ويُفعّل حسابك بعد موافقته، ويُنشر ملفك للعامة بعد التحقق من ترخيصك.</p>
+  <form method="post" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+    <label>المهنة<select name="kind" required>{% for key, (role, label) in kinds.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+    <label>الاسم الكامل <span class="required">*</span><input name="full_name" required maxlength="120"></label>
+    <label>رقم الترخيص المهني <span class="required">*</span><input name="license_number" required maxlength="60"></label>
+    <label>التخصص<input name="specialty" maxlength="120"></label>
+    <label>البريد الإلكتروني<input type="email" name="email" maxlength="120"></label>
+    <label>الهاتف<input name="phone" maxlength="30"></label>
+    <label>اسم المستخدم<input name="username" required maxlength="80" autocomplete="username"></label>
+    <label>رمز دعوة المنشأة<input name="invite_code" required autocomplete="off"></label>
+    <label>كلمة المرور (12 حرفاً فأكثر)<input type="password" name="password" minlength="12" required autocomplete="new-password"></label>
+    <label>تأكيد كلمة المرور<input type="password" name="confirm_password" minlength="12" required autocomplete="new-password"></label>
+    <button class="button primary span-two" type="submit">إرسال طلب التسجيل <span>←</span></button>
+  </form>
+</section>
+{% endblock %}

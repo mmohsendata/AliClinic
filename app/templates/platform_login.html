@@ -1,0 +1,4 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>لوحة المنصة</title><link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}"><link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}"></head>
+<body><main class="auth-shell"><section class="auth-card"><p class="eyebrow">Absher Platform</p><h1>دخول مشغّل المنصة</h1>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for c, m in messages %}<div class="flash {{ c }}">{{ m }}</div>{% endfor %}{% endwith %}
+<form method="post" class="form-stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>اسم المستخدم<input name="username" required autofocus></label><label>كلمة المرور<input type="password" name="password" required></label><button class="button primary full">دخول</button></form></section></main></body></html>

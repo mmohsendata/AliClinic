@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}المنشأة{% endblock %}
+{% block breadcrumb %}المنشأة والاعتمادات{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">الإعدادات</p><h1>المنشأة والاعتمادات</h1></div></div>
+<div class="content-grid two-col">
+<section class="panel"><div class="panel-heading"><div><p class="eyebrow">بيانات المنشأة</p><h2>{{ org.name }}</h2></div></div>
+  <form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="span-two">الاسم<input name="name" value="{{ org.name }}" required maxlength="120"></label>
+    <label>الاسم القانوني<input name="legal_name" value="{{ org.legal_name }}"></label><label>الرقم الضريبي<input name="tax_number" value="{{ org.tax_number }}"></label>
+    <label>رقم ترخيص المنشأة<input name="license_number" value="{{ org.license_number }}"></label><label>الهاتف<input name="phone" value="{{ org.phone }}"></label>
+    <label class="span-two">العنوان<input name="address" value="{{ org.address }}"></label>
+    <fieldset class="span-two"><legend>الوحدات المفعّلة</legend>{% for k, l in modules.items() %}<label><input type="checkbox" name="modules" value="{{ k }}" {% if k in org.modules %}checked{% endif %}> {{ l }}</label> {% endfor %}</fieldset>
+    <p class="span-two">رمز دعوة التسجيل الذاتي: <code>{{ org.invite_code }}</code> <label><input type="checkbox" name="rotate_invite" value="yes"> تغيير الرمز عند الحفظ</label></p>
+    <button class="button primary span-two">حفظ</button></form></section>
+<section class="panel"><div class="panel-heading"><div><p class="eyebrow">طلبات التسجيل</p><h2>بانتظار الموافقة <span class="count">{{ pending|length }}</span></h2></div></div>
+  <div class="record-list">{% for u in pending %}<article class="record-row"><div class="record-main"><b>{{ u.display_name }}</b><small>{{ role_labels.get(u.role) }} · {{ u.username }}</small></div>
+  <form method="post" action="{{ url_for('portal.user_approval', user_id=u.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button name="decision" value="approve" class="button primary">موافقة</button><button name="decision" value="reject" class="button secondary">رفض</button></form></article>{% else %}<p class="muted">لا توجد طلبات.</p>{% endfor %}</div>
+  <div class="panel-heading"><div><h2>التحقق من التراخيص المهنية</h2></div></div>
+  <div class="record-list">{% for p in profiles %}<article class="record-row"><div class="record-main"><b>{{ p.full_name }}</b><small>ترخيص: {{ p.license_number or '—' }} · {{ p.verification_status }}{% if p.published %} · منشور{% endif %}</small></div>
+  <form method="post" action="{{ url_for('portal.provider_verify', profile_id=p.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button name="decision" value="verify" class="button secondary">توثيق</button><button name="decision" value="reject" class="button secondary">رفض</button></form></article>{% endfor %}</div></section></div>
+{% endblock %}

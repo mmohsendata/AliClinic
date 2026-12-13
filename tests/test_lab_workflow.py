@@ -732,7 +732,7 @@ def test_json_store_creates_a_fresh_lock_for_each_operation(app, monkeypatch):
         locks.append(lock)
         return lock
 
-    monkeypatch.setattr("app.repositories.json_store.FileLock", recording_lock)
+    monkeypatch.setattr("app.core.store.FileLock", recording_lock)
     store.read()
     store.update(lambda data: data.update({"probe": True}))
     store.read()

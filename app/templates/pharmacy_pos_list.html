@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}أوامر الشراء{% endblock %}
+{% block breadcrumb %}أوامر الشراء{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">الصيدلية</p><h1>أوامر الشراء</h1></div></div>
+<div class="content-grid two-col">
+<section class="panel"><div class="panel-heading"><h2>أمر شراء جديد</h2></div>
+<form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label class="span-two">المورد<select name="supplier_id" required>{% for id, s in suppliers.items() %}<option value="{{ id }}">{{ s.name }}</option>{% endfor %}</select></label>
+{% for n in range(5) %}<label>الصنف<select name="drug_id"><option value="">—</option>{% for d in drugs %}<option value="{{ d.id }}">{{ d.generic_name }} {{ d.strength }}</option>{% endfor %}</select></label><label>الكمية / التكلفة<span><input name="quantity" type="number" step="0.001" min="0" style="width:6rem"> <input name="unit_cost" type="number" step="0.01" min="0" style="width:6rem"></span></label>{% endfor %}
+<label class="span-two">ملاحظات<input name="notes"></label><button class="button primary span-two">إنشاء</button></form>
+{% if not suppliers %}<p class="muted">أضف مورداً أولاً من صفحة المخزون.</p>{% endif %}</section>
+<section class="panel"><div class="panel-heading"><h2>الأوامر</h2></div><div class="record-list">{% for p in pos %}<article class="record-row"><div class="record-main"><b>{{ p.number }}</b><small>{{ suppliers[p.supplier_id].name }} · {{ p.created_at[:10] }}</small></div><span class="badge">{{ {'ordered':'مُرسل','partially_received':'استلام جزئي','received':'مستلم'}[p.status] }}</span><a class="text-link" href="{{ url_for('pharmacy.purchase_order', po_id=p.id) }}">فتح</a></article>{% else %}<p class="muted">لا توجد أوامر.</p>{% endfor %}</div></section></div>
+{% endblock %}
