@@ -1,0 +1,8 @@
+{% extends "me_base.html" %}
+{% block title %}رسائلي{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">التواصل</p><h1>رسائلي</h1><p class="muted">للاستفسارات غير العاجلة فقط. في الحالات الطارئة اتصل بالإسعاف أو توجّه لأقرب طوارئ.</p></div><a class="button primary" href="{{ url_for('me.message_new') }}">✉ رسالة جديدة</a></div>
+<section class="panel">{% for t in rows %}<article class="record-row"><div class="record-main"><b><a href="{{ url_for('me.message_thread', thread_id=t.id) }}">{{ t.subject }}</a></b><small>{{ providers[t.provider_id].full_name if t.provider_id in providers else 'مكتب الاستقبال' }} · {{ t.last_at[:16].replace('T',' ') }}</small></div>
+  {% if t.patient_unread %}<span class="badge badge-red">رد جديد</span>{% endif %}<span class="badge">{{ 'مفتوحة' if t.status == 'open' else 'مغلقة' }}</span></article>
+{% else %}<div class="empty-state compact"><p>لا توجد رسائل بعد.</p></div>{% endfor %}</section>
+{% endblock %}

@@ -589,6 +589,10 @@ def approve_order(store, order_id, actor):
         order["approved_by"] = actor["id"]
         audit(data, actor, "order.approved", order_id)
         emit(data, "lab.result.approved", {"number": order["number"]})
+        from app.services import notifications  # results are never put in the alert text
+        notifications.notify_patient(data, order["patient_id"], "lab_result", order["id"],
+                                     f"نتائج تحاليلك للطلب {order['number']} جاهزة. سجّل الدخول إلى بوابة المريض للاطلاع عليها.",
+                                     "نتائج التحاليل جاهزة")
         return order
 
     return store.update(approve)

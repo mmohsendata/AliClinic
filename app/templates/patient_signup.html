@@ -1,0 +1,21 @@
+{% extends "public_base.html" %}
+{% block title %}حساب مريض{% endblock %}
+{% block body %}
+<section class="panel" style="max-width:640px;margin:auto"><p class="eyebrow">بوابة المريض</p><h1>إنشاء حساب مريض</h1>
+<p class="muted">اطّلع على ملفك الطبي ونتائجك، واحجز مواعيدك، واطلب أدويتك.</p>
+<div class="tabs"><a class="button {{ 'primary' if mode == 'claim' else 'secondary' }}" href="?mode=claim">لدي ملف بالفعل</a><a class="button {{ 'primary' if mode == 'new' else 'secondary' }}" href="?mode=new">مريض جديد</a></div>
+<form method="post" class="form-grid" style="margin-top:1rem" autocomplete="off"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="mode" value="{{ mode }}">
+  <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+  {% if mode == 'claim' %}
+  <label>رقم الملف الطبي *<input name="mrn" required dir="ltr" placeholder="MR-XXXXXXXX" maxlength="40"></label><label>الهاتف المسجل *<input name="phone" required maxlength="30"></label>
+  <label class="span-two">رقم الهوية (إن كان مسجلاً لدينا)<input name="national_id" maxlength="40"></label>
+  {% else %}
+  <label>الاسم الكامل *<input name="name" required maxlength="120"></label><label>الهاتف *<input name="phone" required maxlength="30"></label>
+  <label>تاريخ الميلاد *<input type="date" name="date_of_birth" required></label><label>الجنس<select name="gender"><option>ذكر</option><option>أنثى</option></select></label>
+  <label>البريد الإلكتروني<input type="email" name="email" maxlength="120"></label><label>رقم الهوية<input name="national_id" maxlength="40"></label>
+  {% endif %}
+  <label>اسم المستخدم *<input name="username" required minlength="3" maxlength="80" autocomplete="off"></label><span></span>
+  <label>كلمة المرور *<input type="password" name="password" minlength="12" required autocomplete="new-password"></label><label>تأكيد كلمة المرور *<input type="password" name="confirm_password" minlength="12" required autocomplete="new-password"></label>
+  <button class="button primary span-two">إنشاء الحساب</button></form>
+<p class="muted" style="margin-top:1rem"><a class="text-link" href="{{ url_for('main.login') }}">لدي حساب — تسجيل الدخول</a></p></section>
+{% endblock %}

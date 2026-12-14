@@ -1,0 +1,18 @@
+{% extends "me_base.html" %}
+{% block title %}احجز{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">الحجز</p><h1>ماذا تريد أن تحجز؟</h1></div></div>
+<div class="me-choices">
+  <a class="me-choice" href="#doctors"><span>✚</span><b>موعد مع طبيب</b><small>اختر التخصص والوقت المناسب</small></a>
+  <a class="me-choice" href="{{ url_for('me.book', home=1) }}#doctors"><span>🏠</span><b>زيارة طبيب منزلية</b><small>أطباء يقدّمون الزيارات المنزلية</small></a>
+  {% if 'lab' in mods %}<a class="me-choice" href="{{ url_for('me.book_lab') }}"><span>⚗</span><b>تحاليل في المختبر</b><small>اختر التحاليل ووقت الحضور</small></a>
+  <a class="me-choice" href="{{ url_for('me.book_lab', kind='lab_home') }}"><span>🩸</span><b>سحب عينة منزلي</b><small>يأتيك فني المختبر إلى منزلك</small></a>{% endif %}
+  {% if 'pharmacy' in mods %}<a class="me-choice" href="{{ url_for('me.pharmacy') }}"><span>🛒</span><b>أدوية من الصيدلية</b><small>استلام أو توصيل</small></a>{% endif %}
+</div>
+<section class="panel" id="doctors"><div class="panel-heading"><h2>{{ 'الأطباء المتاحون للزيارة المنزلية' if home else 'الأطباء' }} <span class="count">{{ doctors|length }}</span></h2></div>
+<form method="get" class="search-form">{% if home %}<input type="hidden" name="home" value="1">{% endif %}<input type="search" name="q" value="{{ q }}" placeholder="ابحث بالاسم أو التخصص" aria-label="بحث"><button class="button secondary">بحث</button></form>
+{% for d in doctors %}<article class="record-row"><div class="patient-avatar">{{ d.full_name[:1] }}</div><div class="record-main"><b>{{ d.full_name }}</b><small>{{ d.specialty or 'طبيب' }}{% if d.consultation_fee %} · الكشف {{ "%.0f"|format(d.consultation_fee) }} {{ brand.currency }}{% endif %}{% if d.offers_home_visits %} · 🏠 زيارة منزلية{% if d.home_visit_fee %} {{ "%.0f"|format(d.home_visit_fee) }} {{ brand.currency }}{% endif %}{% endif %}</small>
+  <small class="{{ 'avail-yes' if soon.get(d.id) else 'avail-no' }}">{% if soon.get(d.id) %}● أقرب موعد: {{ soon[d.id].replace('T',' ') }}{% else %}○ لا توجد مواعيد متاحة خلال أسبوعين{% endif %}</small></div>
+  <a class="button primary tiny" href="{{ url_for('me.book_doctor', provider_id=d.id) }}">عرض المواعيد</a></article>
+{% else %}<div class="empty-state compact"><p>لا يوجد أطباء مطابقون حالياً.</p></div>{% endfor %}</section>
+{% endblock %}

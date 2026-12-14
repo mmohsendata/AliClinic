@@ -25,7 +25,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="purchase">
       <label class="span-two">عنصر المخزون <span class="required">*</span><select name="item_id" required><option value="">اختر العنصر</option>{% for item in items %}<option value="{{ item.id }}">{{ item.name }} · {{ item.unit }}</option>{% endfor %}</select></label>
       <label>الكمية المشتراة <span class="required">*</span><input name="quantity" type="number" step="0.001" min="0.001" required></label>
-      <label>تكلفة الوحدة (ج.م)<input name="unit_cost" type="number" step="0.01" min="0" value="0" required></label>
+      <label>تكلفة الوحدة ({{ brand.currency }})<input name="unit_cost" type="number" step="0.01" min="0" value="0" required></label>
       <label>المورد<input name="supplier" maxlength="120"></label>
       <label>رقم الفاتورة / المرجع<input name="reference" maxlength="80"></label>
       <button class="button primary span-two" type="submit">حفظ عملية الشراء</button>

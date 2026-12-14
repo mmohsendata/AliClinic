@@ -1,0 +1,1 @@
+{% macro mark(extra="") %}{% if brand.logo %}<span class="brand-mark has-logo {{ extra }}"><img src="{{ brand.logo }}" alt=""></span>{% else %}<span class="brand-mark {{ extra }}">{{ brand.initial }}</span>{% endif %}{% endmacro %}

@@ -3,23 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b746b">
-  <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
   <meta name="attendance-active" content="{{ 'true' if attendance_enabled else 'false' }}">
-  <title>{% block title %}Absher{% endblock %} | Absher</title>
+  <title>{% block title %}{{ brand.name }}{% endblock %} | {{ brand.name }}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
-<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}"></head>
+{% include "_brand_head.html" %}</head>
 <body>
 <a class="skip-link" href="#main">تخطَّ إلى المحتوى</a>
 {% if user %}
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
-      <a class="brand" href="{{ url_for('main.dashboard') }}"><span class="brand-mark">A</span><span><b>{{ org.name if org else 'Absher' }}</b><small>منصة إدارة المنشآت الطبية</small></span></a>
+      <a class="brand" href="{{ url_for('main.dashboard') }}">{% from "_brand.html" import mark with context %}{{ mark() }}<span><b>{{ brand.name }}</b><small>{{ brand.tagline }}</small></span></a>
       {% macro link(endpoint, icon, label, match=None) %}<a href="{{ url_for(endpoint) }}" class="{% if request.endpoint == endpoint %}active{% endif %}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}><span>{{ icon }}</span> {{ label }}</a>{% endmacro %}
       <details class="nav-group" data-group="general" open><summary>عام</summary>
       <nav class="nav-links" aria-label="القائمة الرئيسية">
         {{ link('main.dashboard','◫','لوحة التحكم') }}
         {% if can('patients.read') %}{{ link('main.patients','♙','المرضى') }}{% endif %}
+        {% if can('messages.handle') %}{{ link('staffmsg.inbox','✉','رسائل المرضى' ~ (' (' ~ msg_unread() ~ ')' if msg_unread() else '')) }}{% endif %}
         {% if can('appointments.manage') or can('appointments.own') %}{{ link('portal.appointments_page','▣','المواعيد والحجوزات') }}{% endif %}
         {% if can('billing.read') %}{{ link('portal.billing_page','¤','الفواتير والتحصيل') }}{% endif %}
         {% if can('profile.own') %}{{ link('portal.profile','☺','ملفي المهني') }}{% endif %}
@@ -45,14 +45,14 @@
         {% if can('pharmacy.sell') %}{{ link('pharmacy.pos','¤','نقطة البيع') }}{% endif %}
         {% if can('pharmacy.dispense') %}{{ link('pharmacy.queue','✎','طابور الوصفات') }}{% endif %}
         {{ link('pharmacy.drugs','◧','الأدوية') }}
-        {% if can('pharmacy.stock') %}{{ link('pharmacy.stock','▦','المخزون والتشغيلات') }}{{ link('pharmacy.purchase_orders','⇩','أوامر الشراء') }}{{ link('pharmacy.suppliers','⚑','الموردون') }}{% endif %}
+        {% if can('pharmacy.stock') %}{{ link('pharmacy.stock','▦','المخزون والتشغيلات') }}{{ link('pharmacy.purchase_orders','⇩','أوامر الشراء') }}{{ link('pharmacy.suppliers','⚑','الموردون') }}{% if can('pharmacy.sell') %}{{ link('pharmacy.patient_requests','✉','طلبات المرضى') }}{% endif %}{% endif %}
         {% if can('pharmacy.sell') %}{{ link('pharmacy.sales','↩','المبيعات والمرتجعات') }}{% endif %}
       </nav></details>{% endif %}
       {% if attendance_enabled or user.role == 'admin' %}
       <details class="nav-group" data-group="admin" open><summary>الإدارة</summary>
       <nav class="nav-links">
         {% if attendance_enabled %}{{ link('main.attendance','◷','الحضور والرواتب') }}{% endif %}
-        {% if user.role == 'admin' %}{{ link('main.users','♧','المستخدمون') }}{{ link('portal.organization','⌂','المنشأة والاعتمادات') }}{{ link('portal.integrations_page','⇄','التكاملات والـ API') }}{{ link('portal.connectors_page','✉','الرسائل والتذكيرات') }}{{ link('portal.import_page','⇪','استيراد CSV') }}{{ link('portal.reports_page','▤','التقارير والتحليلات') }}{{ link('portal.audit_page','⌕','سجل التدقيق') }}{{ link('portal.data_page','▥','البيانات والنسخ الاحتياطي') }}{{ link('records.index','☰','كل السجلات (تعديل/حذف)') }}{% endif %}
+        {% if user.role == 'admin' %}{{ link('main.users','♧','المستخدمون') }}{{ link('portal.organization','⌂','المنشأة والاعتمادات') }}{{ link('portal.settings_page','⚙','الإعدادات والهوية') }}{{ link('portal.integrations_page','⇄','التكاملات والـ API') }}{{ link('portal.connectors_page','✉','الرسائل والتذكيرات') }}{{ link('portal.import_page','⇪','استيراد CSV') }}{{ link('portal.reports_page','▤','التقارير والتحليلات') }}{{ link('portal.audit_page','⌕','سجل التدقيق') }}{{ link('portal.data_page','▥','البيانات والنسخ الاحتياطي') }}{{ link('records.index','☰','كل السجلات (تعديل/حذف)') }}{% endif %}
       </nav></details>{% endif %}
       <div class="sidebar-bottom"><span class="status-dot"></span><span>النظام يعمل محلياً</span></div>
     </aside>
@@ -60,7 +60,7 @@
     <main class="main-area" id="main">
       <header class="topbar">
         <button class="menu-toggle" id="menuToggle" aria-label="فتح القائمة" aria-controls="sidebar" aria-expanded="false">☰</button>
-        <div class="breadcrumbs">{{ org.name if org else "Absher" }} <span>/</span> {% block breadcrumb %}نظرة عامة{% endblock %}</div>
+        <div class="breadcrumbs">{{ brand.name }} <span>/</span> {% block breadcrumb %}نظرة عامة{% endblock %}</div>
         <div class="user-menu"><span class="avatar">{{ user.username[:1] }}</span><span><b>{{ user.username }}</b><small>{{ role_labels.get(user.role, user.role) }}</small></span><form method="post" action="{{ url_for('main.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="logout" type="submit">خروج</button></form></div>
       </header>
       <section class="page-content">

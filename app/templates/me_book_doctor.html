@@ -1,0 +1,20 @@
+{% extends "me_base.html" %}
+{% block title %}حجز مع {{ profile.full_name }}{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">{{ profile.specialty or 'طبيب' }}</p><h1>{{ profile.full_name }}</h1><p class="muted">{{ profile.bio }}</p></div><a class="text-link" href="{{ url_for('me.book') }}">← الأطباء</a></div>
+<section class="panel">
+{% if days %}
+<form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if reschedule %}<input type="hidden" name="reschedule" value="{{ reschedule }}">{% endif %}
+  {% if profile.offers_home_visits %}<fieldset class="span-two me-kind"><legend>نوع الزيارة</legend>
+    <label class="check-card"><input type="radio" name="kind" value="clinic" checked data-kind><span>في العيادة{% if profile.consultation_fee %} — {{ "%.0f"|format(profile.consultation_fee) }} {{ brand.currency }}{% endif %}</span></label>
+    <label class="check-card"><input type="radio" name="kind" value="home_visit" data-kind><span>زيارة منزلية{% if profile.home_visit_fee %} — {{ "%.0f"|format(profile.home_visit_fee) }} {{ brand.currency }}{% endif %}</span></label></fieldset>
+  <label class="span-two" id="homeAddr" hidden>عنوان الزيارة<input name="address" value="{{ patient.address }}" maxlength="300"></label>
+  {% else %}<input type="hidden" name="kind" value="clinic">{% endif %}
+  <fieldset class="span-two"><legend>اختر الموعد *</legend>
+    {% for day, slots in days %}<div class="me-day"><b>{{ ['الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد'][day.weekday()] }} {{ day.isoformat() }}</b>
+      <div class="me-slots">{% for s in slots %}<label class="me-slot"><input type="radio" name="start_at" value="{{ s }}" required><span>{{ s[11:] }}</span></label>{% endfor %}</div></div>{% endfor %}</fieldset>
+  <label class="span-two">سبب الزيارة<input name="reason" maxlength="300" placeholder="مثال: صداع متكرر"></label>
+  <label class="span-two check-card"><input type="checkbox" name="share" value="yes" {% if not shared %}checked{% endif %}><span>أسمح للطبيب بالاطلاع على ملفي الطبي ونتائجي لمدة 3 أشهر (يمكنك الإلغاء في أي وقت)</span></label>
+  <button class="button primary span-two" type="submit">إرسال طلب الحجز</button></form>
+{% else %}<div class="empty-state compact"><p>لا توجد مواعيد متاحة خلال الأسبوعين القادمين لهذا الطبيب.</p></div>{% endif %}</section>
+{% endblock %}

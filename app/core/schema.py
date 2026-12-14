@@ -13,7 +13,7 @@ column on export, so nothing is lost while the model evolves.
 """
 from dataclasses import dataclass, field
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 7
 
 
 @dataclass(frozen=True)
@@ -61,21 +61,23 @@ COLLECTIONS: dict[str, Collection] = {
             "active": B, "must_change_password": B, "display_name": T,
             "email": T, "phone": T, "approval_status": T, "created_at": S,
             "mfa_secret": T, "mfa_enabled": B, "mfa_last_step": I, "session_version": I,
+            "patient_id": T,
         }, required=("id", "username", "role"), unique=(("username",),),
-            fks={"org_id": "organizations.id"}),
+            fks={"org_id": "organizations.id", "patient_id": "patients.id"}),
         _c("provider_profiles", "core", {
             "id": T, "org_id": T, "user_id": T, "kind": T, "full_name": T,
             "specialty": T, "license_number": T, "bio": T, "languages": T,
             "consultation_fee": R, "slot_minutes": I, "weekly_hours": J,
             "published": B, "calendar_token_hash": T, "verification_status": T, "verified_by": T,
             "verified_at": S, "created_at": S, "updated_at": S,
+            "offers_home_visits": B, "home_visit_fee": R,
         }, required=("id", "user_id", "kind"), unique=(("user_id",),),
             fks={"user_id": "users.id", "org_id": "organizations.id"}),
         _c("patients", "core", {
             "id": T, "org_id": T, "medical_record_number": T, "name": T,
             "english_name": T, "gender": T, "date_of_birth": D, "phone": T,
             "national_id": T, "email": T, "address": T, "emergency_contact": T,
-            "is_demo": B, "created_at": S,
+            "is_demo": B, "created_at": S, "notify_sms": B, "notify_email": B,
         }, required=("id", "name", "phone", "medical_record_number"),
             unique=(("medical_record_number",), ("phone",))),
         _c("medical_profiles", "core", {
@@ -96,7 +98,7 @@ COLLECTIONS: dict[str, Collection] = {
             "id": T, "org_id": T, "kind": T, "patient_id": T, "provider_id": T,
             "start_at": S, "end_at": S, "status": T, "reason": T,
             "source": T, "created_at": S, "created_by": T, "cancelled_reason": T,
-            "encounter_id": T,
+            "encounter_id": T, "address": T, "requested_tests": J, "order_id": T,
         }, required=("id", "kind", "patient_id", "start_at", "end_at", "status"),
             fks={"patient_id": "patients.id", "provider_id": "provider_profiles.id",
                  "created_by": "users.id"}),
@@ -115,6 +117,31 @@ COLLECTIONS: dict[str, Collection] = {
             "at": S, "by": T,
         }, required=("id", "invoice_id", "amount"),
             fks={"invoice_id": "invoices.id", "by": "users.id"}),
+        _c("access_grants", "core", {
+            "id": T, "patient_id": T, "provider_id": T, "scopes": J, "source": T,
+            "granted_at": S, "expires_at": S, "revoked": B, "revoked_at": S,
+        }, required=("id", "patient_id", "provider_id"),
+            fks={"patient_id": "patients.id", "provider_id": "provider_profiles.id"}),
+        _c("pharmacy_requests", "pharmacy", {
+            "id": T, "number": T, "patient_id": T, "prescription_id": T, "status": T,
+            "fulfilment": T, "address": T, "notes": T, "reject_reason": T, "created_at": S,
+            "updated_at": S, "handled_by": T, "sale_ids": J,
+        }, required=("id", "number", "patient_id", "status"), unique=(("number",),),
+            fks={"patient_id": "patients.id", "prescription_id": "prescriptions.id", "handled_by": "users.id"},
+            children={"items": Child("pharmacy_request_items", {
+                "drug_id": T, "drug_name": T, "quantity": R}, fks={"drug_id": "drugs.id"})}),
+        _c("message_threads", "core", {
+            "id": T, "patient_id": T, "provider_id": T, "subject": T, "status": T, "created_at": S,
+            "last_at": S, "last_sender": T, "patient_unread": I, "staff_unread": I,
+        }, required=("id", "patient_id", "subject", "status"),
+            fks={"patient_id": "patients.id", "provider_id": "provider_profiles.id"},
+            children={"messages": Child("thread_messages", {
+                "id": T, "sender_role": T, "sender_id": T, "sender_name": T, "body": T, "at": S})}),
+        _c("payment_sessions", "core", {
+            "id": T, "invoice_id": T, "patient_id": T, "amount": R, "status": T, "provider": T,
+            "reference": T, "created_at": S, "expires_at": S, "paid_at": S,
+        }, required=("id", "invoice_id", "amount", "status"),
+            fks={"invoice_id": "invoices.id", "patient_id": "patients.id"}),
         _c("api_tokens", "core", {
             "id": T, "org_id": T, "name": T, "token_hash": T, "prefix": T,
             "scopes": J, "active": B, "created_at": S, "created_by": T,
@@ -135,7 +162,7 @@ COLLECTIONS: dict[str, Collection] = {
         _c("notifications", "core", {
             "id": T, "patient_id": T, "channel": T, "kind": T, "ref_id": T,
             "to": T, "message": T, "send_at": S, "status": T, "attempts": I,
-            "sent_at": S, "last_error": T, "created_at": S,
+            "sent_at": S, "last_error": T, "created_at": S, "title": T, "read_at": S,
         }, required=("id", "kind", "message", "status"),
             fks={"patient_id": "patients.id"}),
         _c("report_shares", "core", {
@@ -165,6 +192,20 @@ COLLECTIONS: dict[str, Collection] = {
            required=("id", "user_id"), fks={"user_id": "users.id"}),
         _c("integration_settings", "core", {"notify_provider": T, "notify_config": J, "default_country_code": T},
            kind="singleton", default={"notify_provider": "", "notify_config": {}, "default_country_code": "20"}),
+        _c("site_settings", "core", {
+            "brand_name": T, "tagline": T, "logo_data": T, "primary_color": T, "accent_color": T, "color_scheme": T,
+            "font_scale": T, "corner_style": T, "report_header": T, "report_footer": T, "contact_phone": T,
+            "contact_email": T, "contact_address": T, "currency": T, "welcome_text": T, "patient_signup": B,
+            "provider_signup": B, "show_directory": B, "payments_mode": T, "payments_checkout_url": T,
+            "payments_secret_enc": T, "smtp_host": T, "smtp_port": I, "smtp_user": T, "smtp_password_enc": T,
+            "smtp_from": T, "smtp_tls": B},
+           kind="singleton", default={
+               "brand_name": "", "tagline": "", "logo_data": "", "primary_color": "#0b746b", "accent_color": "#e4a844",
+               "color_scheme": "light", "font_scale": "normal", "corner_style": "rounded", "report_header": "",
+               "report_footer": "", "contact_phone": "", "contact_email": "", "contact_address": "", "currency": "ج.م",
+               "welcome_text": "", "patient_signup": True, "provider_signup": True, "show_directory": True,
+               "payments_mode": "", "payments_checkout_url": "", "payments_secret_enc": "", "smtp_host": "",
+               "smtp_port": 587, "smtp_user": "", "smtp_password_enc": "", "smtp_from": "", "smtp_tls": True}),
         _c("attendance_settings", "core", {"idle_timeout_minutes": I,
                                            "late_grace_minutes": I},
            kind="singleton", default={"idle_timeout_minutes": 10,

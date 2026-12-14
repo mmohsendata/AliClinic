@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>تقرير {{ order.number }}</title><link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}"><link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>تقرير {{ order.number }}</title><link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">{% include "_brand_head.html" %}</head>
 <body class="report-page">
   {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="report-flash no-print">{% for category, message in messages %}<div class="flash flash-{{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}{% endwith %}
   <main class="report-sheet rpt">
     <header class="rpt-head">
-      <div class="rpt-brand"><span class="brand-mark">A</span><div><b>{{ org.name if org else 'المختبر' }}</b><small>تقرير نتائج مختبرية</small></div></div>
+      <div class="rpt-brand">{% from "_brand.html" import mark with context %}{{ mark() }}<div><b>{{ brand.name }}</b><small>{{ brand.report_header or "تقرير نتائج مختبرية" }}</small></div></div>
       <div class="rpt-id"><span>رقم الطلب</span><b dir="ltr">{{ order.number }}</b><span class="rpt-status">✓ معتمد</span></div>
     </header>
 
@@ -56,6 +56,7 @@
     <footer class="rpt-foot">
       <div class="rpt-sign"><span>اعتمد النتائج</span><b>{{ approver or '—' }}</b></div>
       <div class="rpt-sign"><span>التوقيع / الختم</span><i></i></div>
+      {% if brand.report_footer %}<p>{{ brand.report_footer }}</p>{% endif %}{% if brand.phone or brand.address %}<p>{{ brand.address }} {% if brand.phone %}· <span dir="ltr">{{ brand.phone }}</span>{% endif %}</p>{% endif %}
       <p>صدر عن النظام بتاريخ {{ order.approved_at[:10] if order.approved_at else '' }} · النتائج تخص العينة المفحوصة وقت أخذها.</p>
     </footer>
   </main>

@@ -2,7 +2,7 @@
 {% block title %}{{ profile.full_name }}{% endblock %}
 {% block body %}
 <section class="panel"><div class="panel-heading"><div><p class="eyebrow">{{ profile.specialty }}</p><h2>{{ profile.full_name }}</h2></div><span class="badge badge-green">ترخيص موثّق</span></div>
-  <p>{{ profile.bio }}</p><p class="muted">{% if profile.languages %}اللغات: {{ profile.languages }} · {% endif %}الكشف: {{ "%.2f"|format(profile.consultation_fee) }} ج.م · مدة الموعد {{ profile.slot_minutes }} دقيقة</p>
+  <p>{{ profile.bio }}</p><p class="muted">{% if profile.languages %}اللغات: {{ profile.languages }} · {% endif %}الكشف: {{ "%.2f"|format(profile.consultation_fee) }} {{ brand.currency }} · مدة الموعد {{ profile.slot_minutes }} دقيقة</p>
 </section>
 <section class="panel"><div class="panel-heading"><div><p class="eyebrow">حجز</p><h2>اختر موعداً</h2></div></div>
   {% if days %}<form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">

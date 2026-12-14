@@ -1,0 +1,16 @@
+{% extends "me_base.html" %}
+{% block title %}سجلي الطبي{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">التاريخ المرضي</p><h1>سجلي الطبي</h1><p class="muted">زياراتك وتشخيصاتك وخطط العلاج كما سجّلها أطباؤك.</p></div></div>
+<section class="panel"><div class="panel-heading"><h2>الزيارات <span class="count">{{ encounters|length }}</span></h2></div>
+{% for e in encounters %}<details class="me-visit"><summary><b>{{ e.started_at[:10] }}</b> — {{ e.chief_complaint or 'زيارة' }} <small class="muted">· {{ providers[e.provider_id].full_name if e.provider_id in providers else '' }}</small>{% if e.status == 'open' %} <span class="badge">جارية</span>{% endif %}</summary>
+  <dl class="ro-list">
+    {% if e.diagnoses %}<div><dt>التشخيص</dt><dd>{{ e.diagnoses|join('، ') }}</dd></div>{% endif %}
+    {% if e.assessment %}<div><dt>التقييم</dt><dd>{{ e.assessment }}</dd></div>{% endif %}
+    {% if e.plan %}<div><dt>الخطة</dt><dd>{{ e.plan }}</dd></div>{% endif %}
+    {% if rx.get(e.id) %}<div><dt>الوصفة</dt><dd>{% for i in rx[e.id]['items'] %}{{ i.drug_name }} {{ i.dose }} {{ i.frequency }}{% if not loop.last %}، {% endif %}{% endfor %}</dd></div>{% endif %}
+  </dl></details>
+{% else %}<div class="empty-state compact"><p>لا توجد زيارات مسجلة بعد.</p></div>{% endfor %}</section>
+<section class="panel"><div class="panel-heading"><h2>آخر القياسات الحيوية</h2></div>
+{% if vitals %}<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>الضغط</th><th>النبض</th><th>الوزن</th><th>حرارة</th><th>SpO₂</th></tr></thead><tbody>{% for v in vitals %}<tr><td>{{ v.recorded_at[:16].replace('T',' ') }}</td><td>{{ v.systolic or '—' }}/{{ v.diastolic or '—' }}</td><td>{{ v.heart_rate or '—' }}</td><td>{{ v.weight_kg or '—' }}</td><td>{{ v.temperature_c or '—' }}</td><td>{{ v.spo2 or '—' }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted">لا توجد قياسات.</p>{% endif %}</section>
+{% endblock %}

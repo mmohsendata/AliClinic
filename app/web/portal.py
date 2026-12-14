@@ -5,11 +5,12 @@ from datetime import date, datetime, timedelta
 
 from flask import Blueprint, Response, abort, flash, redirect, render_template, request, send_file, url_for
 
-from app.core.access import (MODULES, ROLE_LABELS, SELF_SIGNUP_KINDS, current_user, get_org,
+from app.core.access import (MODULES, ROLE_LABELS, SELF_SIGNUP_KINDS, current_tenant, current_user, get_org,
                              has_permission, login_required, org_modules, permission_required, roles_required, store)
 from app.core.common import ServiceError, audit
 from app.core.sqlexport import check_integrity
 from app.services import accounts, appointments, billing, integrations, medical
+from app.services import patient_portal as pp
 from app.services.appointments import KINDS as APPT_KINDS
 from app.services.lab import create_patient
 from app.web.reportview import render_report
@@ -35,9 +36,17 @@ def _flash_error(exc):
 
 
 # ------------------------------------------------------------ public pages
+def _require_switch(name):
+    """Public pages an admin can switch off in Settings > Portal."""
+    from app.services import site_settings
+    if not site_settings.get(store().read())[name]:
+        abort(404)
+
+
 @portal.route("/signup", methods=["GET", "POST"])
 @portal.route("/o/<slug>/signup", methods=["GET", "POST"])
 def signup(slug=None):
+    _require_switch("provider_signup")
     if request.method == "POST":
         try:
             if request.form.get("website") or _limited(f"signup-ip:{request.remote_addr}", 10):
@@ -55,9 +64,27 @@ def _limited(bucket, limit, minutes=60):
     return rate_limited(store(), bucket, limit, minutes)
 
 
+@portal.route("/patient-signup", methods=["GET", "POST"])
+@portal.route("/o/<slug>/patient-signup", methods=["GET", "POST"])
+def patient_signup(slug=None):
+    _require_switch("patient_signup")
+    if request.method == "POST":
+        try:
+            if request.form.get("website") or _limited(f"psignup-ip:{request.remote_addr}", 8) \
+                    or _limited(f"psignup-phone:{request.form.get('phone', '')}", 5, 24 * 60):
+                raise ServiceError("تعذر إنشاء الحساب. حاول لاحقاً.")
+            pp.register_patient(store(), request.form)
+            flash("تم إنشاء حسابك. سجّل الدخول للمتابعة.", "success")
+            return redirect(url_for("main.login"))
+        except ServiceError as exc:
+            _flash_error(exc)
+    return render_template("patient_signup.html", mode=request.values.get("mode", "claim"))
+
+
 @portal.get("/providers")
 @portal.get("/o/<slug>/providers")
 def directory(slug=None):
+    _require_switch("show_directory")
     data = store().read()
     providers = accounts.public_directory(data, request.args.get("kind") or None, request.args.get("q", ""))
     return render_template("directory.html", providers=providers, kinds=SELF_SIGNUP_KINDS)
@@ -150,7 +177,29 @@ def appointments_page():
     return render_template("appointments.html", rows=sorted(rows, key=lambda a: a["start_at"]), day=day,
                            patients={p["id"]: p for p in data["patients"]}, all_patients=data["patients"],
                            providers={p["id"]: p for p in data["provider_profiles"]}, bookable=providers,
-                           chosen=chosen, slots=list(slots), kinds=APPT_KINDS, manage=manage)
+                           chosen=chosen, slots=list(slots), kinds=APPT_KINDS, manage=manage,
+                           tests={t["id"]: t for t in data["tests"]})
+
+
+@portal.post("/appointments/<appointment_id>/create-order")
+@permission_required("lab.orders", module="lab")
+def appointment_create_order(appointment_id):
+    """Turn a patient's lab booking (requested tests) into a real lab order with samples and an invoice."""
+    from app.services.lab import create_order
+    data = store().read()
+    appt = next((a for a in data["appointments"] if a["id"] == appointment_id), None)
+    try:
+        if appt is None or not appt.get("requested_tests"):
+            raise ServiceError("لا توجد تحاليل مطلوبة في هذا الحجز.")
+        if appt.get("order_id"):
+            raise ServiceError("أُنشئ طلب المختبر لهذا الحجز بالفعل.")
+        order = create_order(store(), appt["patient_id"], appt["requested_tests"], current_user(), source="patient-booking")
+        store().update(lambda d: next(a for a in d["appointments"] if a["id"] == appointment_id).update(
+            {"order_id": order["id"], "status": "confirmed" if appt["status"] == "requested" else appt["status"]}))
+        flash(f"تم إنشاء طلب المختبر {order['number']}.", "success")
+    except (ServiceError, StopIteration) as exc:
+        _flash_error(exc if isinstance(exc, ServiceError) else ServiceError("تعذر إنشاء الطلب."))
+    return redirect(safe_local_redirect(request.referrer, url_for("portal.appointments_page")))
 
 
 @portal.post("/appointments/<appointment_id>/status")
@@ -171,6 +220,10 @@ def appointment_status(appointment_id):
 def patient_detail(patient_id):
     data = store().read()
     viewer = current_user()
+    scopes = pp.staff_scopes(data, viewer, patient_id)
+    if not scopes:
+        flash("هذا المريض لم يمنحك صلاحية الاطلاع على سجله. اطلب منه مشاركته من بوابة المريض.", "error")
+        return redirect(url_for("main.patients"))
     store().update(lambda d: audit(d, viewer, "patient.viewed", patient_id))
     try:
         summary = medical.patient_summary(data, patient_id)
@@ -182,14 +235,47 @@ def patient_detail(patient_id):
         summary["vitals"], summary["encounters"] = [], []
     if "lab" not in org_modules(data) or not has_permission(user, "lab.report"):
         summary["lab_orders"] = []
+    if "profile" not in scopes:
+        summary["vitals"] = []
+        summary["profile"] = {**summary["profile"], "allergies": [], "chronic_conditions": [], "current_medications": [],
+                              "family_history": "", "notes": ""}
+    if "visits" not in scopes:
+        summary["encounters"], summary["prescriptions"] = [], []
+    if "labs" not in scopes:
+        summary["lab_orders"] = []
+    portal_acct = pp.portal_user(data, patient_id)
     return render_template("patient_detail.html", providers={p["id"]: p for p in data["provider_profiles"]},
-                           blood_types=medical.BLOOD_TYPES, can_edit=has_permission(user, "medical.write"),
+                           blood_types=medical.BLOOD_TYPES, can_edit=has_permission(user, "medical.write") and "profile" in scopes,
+                           scopes=scopes, all_scopes=pp.ALL_SCOPES, portal_account=portal_acct,
+                           can_manage_portal=has_permission(user, "patients.write") and user["role"] not in pp.CLINICAL_ROLES,
                            **summary)
+
+
+@portal.post("/patients/<patient_id>/portal-account")
+@permission_required("patients.write")
+def patient_portal_account(patient_id):
+    user = current_user()
+    if user["role"] in pp.CLINICAL_ROLES:
+        flash("إدارة حسابات المرضى متاحة لموظفي الاستقبال والإدارة.", "error")
+        return redirect(url_for("portal.patient_detail", patient_id=patient_id))
+    try:
+        if request.form.get("action") == "reset":
+            account, password = pp.reset_portal_password(store(), patient_id, user)
+        else:
+            account, password = pp.create_portal_account(store(), patient_id, user)
+        flash(f"اسم المستخدم: {account['username']} — كلمة المرور المؤقتة: {password} — سلّمها للمريض الآن؛ لن تظهر مرة أخرى "
+              "وسيُطلب منه تغييرها عند أول دخول.", "success")
+    except ServiceError as exc:
+        _flash_error(exc)
+    return redirect(url_for("portal.patient_detail", patient_id=patient_id))
 
 
 @portal.post("/patients/<patient_id>/medical")
 @permission_required("medical.write")
 def patient_medical(patient_id):
+    if "profile" not in pp.staff_scopes(store().read(), current_user(), patient_id):
+        flash("لا تملك صلاحية تعديل سجل هذا المريض.", "error")
+        return redirect(url_for("main.patients"))
     try:
         medical.update_profile(store(), patient_id, request.form, current_user())
         flash("تم تحديث الملف الطبي.", "success")
@@ -201,6 +287,9 @@ def patient_medical(patient_id):
 @portal.post("/patients/<patient_id>/vitals")
 @permission_required("medical.write")
 def patient_vitals(patient_id):
+    if "profile" not in pp.staff_scopes(store().read(), current_user(), patient_id):
+        flash("لا تملك صلاحية تسجيل قياسات لهذا المريض.", "error")
+        return redirect(url_for("main.patients"))
     try:
         medical.record_vitals(store(), patient_id, request.form, current_user(),
                               request.form.get("encounter_id") or None)
@@ -508,6 +597,52 @@ def audit_page():
 
 
 # ------------------------------------------------ connectors / import / calendar
+SETTINGS_TABS = {"branding": "الهوية والألوان", "portal": "البوابة والتسجيل", "payments": "الدفع الإلكتروني",
+                 "email": "البريد الإلكتروني", "messages": "الرسائل (SMS / واتساب)"}
+
+
+@portal.route("/admin/settings", methods=["GET", "POST"])
+@roles_required("admin")
+def settings_page():
+    from app.services import notifications, site_settings
+    tab = request.values.get("tab", "branding")
+    if tab == "messages":
+        return redirect(url_for("portal.connectors_page"))
+    if tab not in SETTINGS_TABS:
+        tab = "branding"
+    if request.method == "POST":
+        try:
+            action = request.form.get("action", "")
+            if action == "branding":
+                site_settings.save_branding(store(), request.form, request.files, current_user())
+            elif action == "portal":
+                site_settings.save_portal(store(), request.form, current_user())
+            elif action == "payments":
+                site_settings.save_payments(store(), request.form, current_user())
+            elif action == "email":
+                site_settings.save_email(store(), request.form, current_user())
+            elif action == "email_test":
+                cfg = site_settings.smtp_config(store().read())
+                if cfg is None:
+                    raise ServiceError("لم يتم ضبط البريد بعد.")
+                notifications.smtp_sender(cfg)(request.form.get("to", "").strip(), "رسالة تجريبية\nتم ضبط البريد بنجاح.", "email")
+                flash("تم إرسال الرسالة التجريبية.", "success")
+                return redirect(url_for("portal.settings_page", tab="email"))
+            else:
+                raise ServiceError("إجراء غير معروف.")
+            flash("تم حفظ الإعدادات.", "success")
+        except (ServiceError, OSError, RuntimeError) as exc:
+            _flash_error(exc) if isinstance(exc, ServiceError) else flash(f"تعذر التنفيذ: {exc}", "error")
+        return redirect(url_for("portal.settings_page", tab=request.form.get("action") if request.form.get("action") in SETTINGS_TABS else tab))
+    data = store().read()
+    settings = site_settings.get(data)
+    mode, url, secret = site_settings.payments_config(data)
+    return render_template("settings.html", tab=tab, tabs=SETTINGS_TABS, s=settings, ss=site_settings,
+                           eff_mode=mode, has_secret=bool(secret), smtp=site_settings.smtp_config(data),
+                           webhook=url_for("api.payments_webhook", _external=True),
+                           tenant_slug=(current_tenant() or {}).get("slug", "default"))
+
+
 @portal.route("/admin/connectors", methods=["GET", "POST"])
 @roles_required("admin")
 def connectors_page():

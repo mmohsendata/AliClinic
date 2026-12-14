@@ -7,6 +7,7 @@ from flask_wtf.csrf import CSRFProtect
 from werkzeug.security import generate_password_hash
 
 from app.core.access import NoTenant
+from app.core.common import ServiceError
 from app.core.tenancy import TenantManager
 from app.api import api
 from app.routes import bp
@@ -18,6 +19,8 @@ from app.web.clinic import clinic
 from app.web.pharmacy import pharmacy
 from app.web.portal import portal
 from app.web.records import records
+from app.web.me import me
+from app.web.staffmsg import staffmsg
 
 csrf = CSRFProtect()
 
@@ -35,6 +38,9 @@ def create_app(test_config=None):
         SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "false").lower() == "true",
         PERMANENT_SESSION_LIFETIME=60 * 60 * 8,
         WTF_CSRF_TIME_LIMIT=60 * 60,
+        PAYMENTS_MODE=os.environ.get("PAYMENTS_MODE", "off"),
+        PAYMENTS_WEBHOOK_SECRET=os.environ.get("PAYMENTS_WEBHOOK_SECRET", ""),
+        PAYMENTS_CHECKOUT_URL=os.environ.get("PAYMENTS_CHECKOUT_URL", ""),
     )
     if test_config:
         app.config.update(test_config)
@@ -57,7 +63,7 @@ def create_app(test_config=None):
     bootstrap_platform_admin(manager)
     csrf.init_app(app)
     install_headers(app)
-    for blueprint in (bp, portal, account, clinic, pharmacy, records, api, platform):
+    for blueprint in (bp, portal, account, clinic, pharmacy, records, me, staffmsg, api, platform):
         app.register_blueprint(blueprint)
     csrf.exempt(api)  # token-authenticated, no cookies
     app.cli.add_command(bp.cli)
@@ -97,6 +103,23 @@ def create_app(test_config=None):
         g.tenant_store = manager.store_for(tenant) if tenant else None
         return None
 
+    PATIENT_OK = {"main.login", "main.login_mfa", "main.logout", "main.change_password", "portal.patient_signup", "index",
+                  "health", "ready", "static"}
+
+    @app.before_request
+    def keep_patients_in_their_portal():
+        """A patient session may only reach the patient portal, auth pages and its own account security."""
+        if not session.get("user_id") or request.endpoint is None:
+            return None
+        ep = request.endpoint
+        if ep in PATIENT_OK or ep.startswith(("me.", "account.", "api.", "platform.")) or g.get("tenant_store") is None:
+            return None
+        from app.core.access import current_user
+        user = current_user()
+        if user and user["role"] == "patient":
+            return redirect(url_for("me.home"))
+        return None
+
     @app.url_defaults
     def add_tenant_slug(endpoint, values):
         if "slug" not in values and g.get("multi_tenant") and g.get("tenant") and app.url_map.is_endpoint_expecting(endpoint, "slug"):
@@ -106,6 +129,17 @@ def create_app(test_config=None):
     def no_tenant(_):
         flash("أدخل رمز المنشأة لتسجيل الدخول.", "error")
         return redirect(url_for("main.login"))
+
+    @app.errorhandler(ServiceError)
+    def unhandled_service_error(exc):
+        """Safety net: a rule violation a view forgot to catch (e.g. a stale/unknown id) becomes a friendly message, not a 500."""
+        if request.path.startswith("/api/"):
+            return {"error": str(exc)}, 422
+        flash(str(exc), "error")
+        from urllib.parse import urlparse
+        ref = request.referrer or ""
+        same_site = urlparse(ref).netloc == request.host and urlparse(ref).path != request.path
+        return redirect(ref if same_site and request.method == "POST" else "/")
 
     @app.get("/")
     def index():

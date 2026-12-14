@@ -58,7 +58,7 @@ def update_org(store, values, actor):
 
 def _check_quota(data):
     limit = (data["organizations"][0].get("max_users") if data["organizations"] else 0) or 0
-    if limit and sum(1 for u in data["users"] if u["active"]) >= limit:
+    if limit and sum(1 for u in data["users"] if u["active"] and u["role"] != "patient") >= limit:
         raise ServiceError(f"بلغت الحد الأقصى للمستخدمين في باقتك ({limit}). تواصل مع مزود الخدمة للترقية.")
 
 
@@ -140,7 +140,7 @@ def _blank_profile(org_id, user, kind, full_name, license_number, specialty):
         "id": new_id(), "org_id": org_id, "user_id": user["id"], "kind": kind,
         "full_name": full_name, "specialty": specialty, "license_number": license_number,
         "bio": "", "languages": "", "consultation_fee": 0.0, "slot_minutes": 20,
-        "weekly_hours": {}, "published": False, "verification_status": "pending",
+        "weekly_hours": {}, "offers_home_visits": False, "home_visit_fee": 0.0, "published": False, "verification_status": "pending",
         "verified_by": None, "verified_at": None, "created_at": now_iso(), "updated_at": now_iso(),
     }
 
@@ -176,6 +176,8 @@ def update_profile(store, profile_id, values, actor):
     slot = int(parse_number(values.get("slot_minutes", "20") or 20, "مدة الموعد", minimum=5, maximum=240, places=0))
     hours = parse_weekly_hours(values)
     publish = values.get("published") == "yes"
+    home_fee = parse_number(values.get("home_visit_fee", "0") or 0, "رسوم الزيارة المنزلية", minimum=0, maximum=1_000_000)
+    home = values.get("offers_home_visits") == "yes"
 
     def op(data):
         profile = find(data["provider_profiles"], profile_id, "الملف المهني")
@@ -189,6 +191,7 @@ def update_profile(store, profile_id, values, actor):
             "specialty": clean(values, "specialty", 120), "bio": clean(values, "bio", 1000),
             "languages": clean(values, "languages", 120), "consultation_fee": fee,
             "slot_minutes": slot, "weekly_hours": hours, "published": publish,
+            "offers_home_visits": home, "home_visit_fee": home_fee,
             "license_number": clean(values, "license_number", 60) or old_license,
             "updated_at": now_iso(),
         })

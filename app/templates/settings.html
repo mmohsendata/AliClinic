@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}الإعدادات والهوية{% endblock %}
+{% block breadcrumb %}الإعدادات والهوية{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">الإعدادات</p><h1>الإعدادات والهوية</h1><p class="muted">اضبط شكل الموقع واسمه وشعاره وألوانه، وخيارات بوابة المرضى والدفع والبريد — بدون تعديل أي ملف.</p></div></div>
+<nav class="set-tabs" aria-label="أقسام الإعدادات">{% for k, l in tabs.items() %}<a href="{{ url_for('portal.settings_page', tab=k) }}" class="{{ 'active' if tab == k }}">{{ l }}</a>{% endfor %}<a href="{{ url_for('portal.organization') }}">بيانات المنشأة</a><a href="{{ url_for('portal.data_page') }}">النسخ الاحتياطي</a></nav>
+
+{% if tab == 'branding' %}
+<div class="set-grid"><form method="post" enctype="multipart/form-data" class="set-main"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="branding">
+<section class="panel"><div class="panel-heading"><h2>الهوية</h2></div>
+<div class="form-grid">
+  <label>اسم الموقع / المنشأة<input name="brand_name" value="{{ s.brand_name }}" placeholder="{{ org.name if org else '' }}" maxlength="80" data-pv="name"></label>
+  <label>الشعار الفرعي<input name="tagline" value="{{ s.tagline }}" maxlength="100" placeholder="منصة إدارة المنشآت الطبية" data-pv="tagline"></label>
+  <div class="span-two logo-box">{% if s.logo_data %}<img src="{{ s.logo_data }}" alt="الشعار الحالي">{% endif %}
+    <label style="flex:1">الشعار (PNG / JPG / WEBP / SVG — حتى 150KB)<input type="file" name="logo" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"></label>
+    {% if s.logo_data %}<label class="switch-row"><input type="checkbox" name="remove_logo" value="1"><span><b>إزالة الشعار</b></span></label>{% endif %}</div>
+  <label>الهاتف<input name="contact_phone" value="{{ s.contact_phone }}" maxlength="40" placeholder="{{ org.phone if org else '' }}"></label>
+  <label>البريد الإلكتروني للتواصل<input type="email" name="contact_email" value="{{ s.contact_email }}" maxlength="120"></label>
+  <label class="span-two">العنوان<input name="contact_address" value="{{ s.contact_address }}" maxlength="200" placeholder="{{ org.address if org else '' }}"></label>
+  <label>رمز العملة<input name="currency" value="{{ s.currency }}" maxlength="8"></label><span></span>
+</div></section>
+<section class="panel"><div class="panel-heading"><h2>الألوان والمظهر</h2></div>
+<div class="form-grid">
+  <div class="span-two"><b style="font-size:13.5px;color:#5e747a">ألوان جاهزة</b><div class="swatches" style="margin-top:8px">{% for n, c in ss.PRESETS.items() %}<button type="button" class="swatch" data-preset="{{ c[0] }}|{{ c[1] }}"><i style="background:{{ c[0] }}"></i>{{ n }}</button>{% endfor %}</div></div>
+  <label>اللون الأساسي<span class="color-row"><input type="color" value="{{ s.primary_color }}" data-color-for="primary_color" aria-label="اختيار اللون الأساسي"><input name="primary_color" value="{{ s.primary_color }}" pattern="#[0-9a-fA-F]{6}" maxlength="7" dir="ltr" style="flex:1" data-pv="primary"></span></label>
+  <label>اللون الثانوي<span class="color-row"><input type="color" value="{{ s.accent_color }}" data-color-for="accent_color" aria-label="اختيار اللون الثانوي"><input name="accent_color" value="{{ s.accent_color }}" pattern="#[0-9a-fA-F]{6}" maxlength="7" dir="ltr" style="flex:1" data-pv="accent"></span></label>
+  <label>المظهر<select name="color_scheme" data-pv="scheme">{% for k, l in ss.SCHEMES.items() %}<option value="{{ k }}" {{ 'selected' if s.color_scheme == k }}>{{ l }}</option>{% endfor %}</select></label>
+  <label>حجم الخط<select name="font_scale">{% for k, l in ss.FONT_LABELS.items() %}<option value="{{ k }}" {{ 'selected' if s.font_scale == k }}>{{ l }}</option>{% endfor %}</select></label>
+  <label class="span-two">شكل الحواف<select name="corner_style" data-pv="corner">{% for k, v in ss.CORNERS.items() %}<option value="{{ k }}" {{ 'selected' if s.corner_style == k }}>{{ v[1] }}</option>{% endfor %}</select></label>
+</div>
+<div class="panel-heading" style="margin-top:20px"><h2>التقارير المطبوعة</h2></div>
+<div class="form-grid"><label class="span-two">عنوان تحت اسم المنشأة في التقرير<input name="report_header" value="{{ s.report_header }}" maxlength="300" placeholder="تقرير نتائج مختبرية"></label>
+<label class="span-two">نص أسفل التقرير (اعتماد، ساعات العمل…)<textarea name="report_footer" rows="2" maxlength="300">{{ s.report_footer }}</textarea></label></div>
+<button class="button primary full">حفظ الهوية</button></section></form>
+<aside class="panel set-preview" aria-label="معاينة"><div class="panel-heading"><h2>معاينة مباشرة</h2></div>
+<div class="pv-card" id="pv" style="--teal:{{ s.primary_color }};--accent:{{ s.accent_color }}"><div class="pv-bar"><span class="brand-mark {{ 'has-logo' if s.logo_data }}" id="pvMark">{% if s.logo_data %}<img src="{{ s.logo_data }}" alt="">{% else %}{{ (s.brand_name or (org.name if org else 'A'))[:1] }}{% endif %}</span><span><b id="pvName">{{ s.brand_name or (org.name if org else 'Absher') }}</b><br><small id="pvTag">{{ s.tagline or 'منصة إدارة المنشآت الطبية' }}</small></span></div>
+<div class="pv-body"><span class="button primary">زر أساسي</span><span class="badge badge-green">حالة</span><span style="height:8px;border-radius:6px;background:var(--accent)"></span></div></div>
+<p class="muted" style="margin-top:12px;font-size:13px">تُطبَّق الألوان على لوحة التحكم وبوابة المريض وتقارير المختبر وصفحة الدخول بعد الحفظ.</p></aside></div>
+
+{% elif tab == 'portal' %}
+<form method="post" class="panel" style="max-width:760px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="portal">
+<div class="panel-heading"><h2>صفحة الدخول وبوابة المرضى</h2></div><div class="form-stack">
+<label class="switch-row"><input type="checkbox" name="patient_signup" value="1" {{ 'checked' if s.patient_signup }}><span><b>السماح للمرضى بإنشاء حساب بأنفسهم</b><small>رابط «مريض؟ أنشئ حسابك» في صفحة الدخول. عند الإيقاف ينشئ الاستقبال الحسابات يدوياً من صفحة المريض.</small></span></label>
+<label class="switch-row"><input type="checkbox" name="provider_signup" value="1" {{ 'checked' if s.provider_signup }}><span><b>السماح لمقدمي الخدمة بالتسجيل الذاتي</b><small>أطباء وصيادلة وأخصائيو مختبر (يتطلب موافقتك).</small></span></label>
+<label class="switch-row"><input type="checkbox" name="show_directory" value="1" {{ 'checked' if s.show_directory }}><span><b>إظهار دليل مقدمي الخدمة للعامة</b><small>صفحة عامة تعرض الأطباء المنشورين وتتيح طلب الحجز.</small></span></label>
+<label>رسالة ترحيب في صفحة الدخول<textarea name="welcome_text" rows="2" maxlength="400">{{ s.welcome_text }}</textarea></label>
+<button class="button primary">حفظ</button></div></form>
+
+{% elif tab == 'payments' %}
+<div class="set-grid"><form method="post" class="panel"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="payments">
+<div class="panel-heading"><h2>الدفع الإلكتروني للفواتير</h2><span class="badge {{ 'badge-green' if eff_mode != 'off' }}">الوضع الفعلي: {{ ss.PAY_MODES.get(eff_mode, eff_mode) }}</span></div>
+<div class="form-stack"><label>الوضع<select name="payments_mode">{% for k, l in ss.PAY_MODES.items() %}<option value="{{ k }}" {{ 'selected' if s.payments_mode == k }}>{{ l }}</option>{% endfor %}</select></label>
+<label>رابط صفحة الدفع (https) — للوضع الخارجي<input name="payments_checkout_url" value="{{ s.payments_checkout_url }}" maxlength="300" dir="ltr" placeholder="https://pay.example.com/checkout"></label>
+<label>السر المشترك للإشعارات الموقّعة<input type="password" name="payments_secret" autocomplete="off" placeholder="{{ 'محفوظ — اتركه فارغاً للإبقاء' if has_secret else '' }}" dir="ltr"></label>
+<button class="button primary">حفظ</button></div></form>
+<aside class="panel"><div class="panel-heading"><h2>كيف يعمل</h2></div><div class="settings-note"><b>تجريبي:</b> صفحة دفع محاكاة داخل النظام — لا تنقل أموالاً حقيقية.<br><b>خارجي:</b> يُحوَّل المريض إلى صفحة الدفع لديك، ثم يستدعي مزودك العنوان التالي بتوقيع HMAC-SHA256 في الترويسة <code>X-Signature</code>:</div>
+<p dir="ltr" style="word-break:break-all"><code>{{ webhook }}</code></p><p class="muted" style="font-size:13px">الحقول: <code dir="ltr">{"tenant":"{{ tenant_slug }}","session_id","status":"paid|failed|cancelled","amount","reference"}</code><br>النظام لا يستقبل بيانات البطاقات إطلاقاً. ربط بوابة حقيقية يحتاج حسابك لدى مزود الدفع.</p></aside></div>
+
+{% elif tab == 'email' %}
+<div class="set-grid"><form method="post" class="panel"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="email">
+<div class="panel-heading"><h2>خادم البريد (SMTP)</h2><span class="badge {{ 'badge-green' if smtp }}">{{ 'مفعّل: ' ~ smtp.host if smtp else 'غير مضبوط' }}</span></div>
+<div class="form-grid"><label>الخادم<input name="smtp_host" value="{{ s.smtp_host }}" dir="ltr" placeholder="smtp.example.com"></label><label>المنفذ<input type="number" name="smtp_port" value="{{ s.smtp_port }}" min="1" max="65535" dir="ltr"></label>
+<label>اسم المستخدم<input name="smtp_user" value="{{ s.smtp_user }}" autocomplete="off" dir="ltr"></label><label>كلمة المرور<input type="password" name="smtp_password" autocomplete="new-password" placeholder="{{ 'محفوظة — اتركها فارغة للإبقاء' if s.smtp_password_enc else '' }}"></label>
+<label class="span-two">عنوان المرسل<input name="smtp_from" value="{{ s.smtp_from }}" dir="ltr" placeholder="no-reply@yourclinic.com"></label>
+<label class="switch-row"><input type="checkbox" name="smtp_tls" value="1" {{ 'checked' if s.smtp_tls }}><span><b>تشفير STARTTLS</b></span></label>{% if s.smtp_password_enc %}<label class="switch-row"><input type="checkbox" name="clear_password" value="1"><span><b>حذف كلمة المرور المحفوظة</b></span></label>{% endif %}
+<button class="button primary span-two">حفظ</button></div>
+<p class="muted" style="font-size:13px">اترك الخادم فارغاً لاستخدام متغيرات البيئة <code>SMTP_*</code> إن وُجدت. تُرسل رسائل المرضى عبر الأمر المجدول <code>flask --app run.py data send-reminders</code>.</p></form>
+<aside class="panel"><div class="panel-heading"><h2>اختبار</h2></div><form method="post" class="form-stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="email_test"><input type="hidden" name="tab" value="email">
+<label>إرسال إلى<input type="email" name="to" required dir="ltr"></label><button class="button secondary" {{ '' if smtp else 'disabled' }}>إرسال رسالة تجريبية</button></form></aside></div>
+{% endif %}
+{% endblock %}

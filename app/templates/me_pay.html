@@ -1,0 +1,9 @@
+{% extends "me_base.html" %}
+{% block title %}الدفع{% endblock %}
+{% block content %}
+<section class="panel" style="max-width:520px;margin:auto"><p class="eyebrow">دفع إلكتروني — بيئة تجريبية</p><h1>فاتورة <span dir="ltr">{{ invoice.number }}</span></h1>
+<div class="alert-list"><div class="alert-item warn">هذه صفحة دفع محاكاة؛ لا يُخصم أي مبلغ حقيقي.</div></div>
+<p style="font-size:30px;font-weight:800">{{ "%.2f"|format(session.amount) }} <small>{{ brand.currency }}</small></p>
+<form method="post" class="form-actions"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="button primary" name="result" value="paid">ادفع الآن</button><button class="button secondary" name="result" value="cancel">إلغاء</button></form></section>
+{% endblock %}

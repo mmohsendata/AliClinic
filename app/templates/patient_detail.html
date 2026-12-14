@@ -4,6 +4,12 @@
 {% block breadcrumb %}ملف المريض{% endblock %}
 {% block content %}
 <div class="page-heading"><div><p class="eyebrow">{{ patient.medical_record_number }}</p><h1>{{ patient.name }}</h1><p class="muted">{{ patient.gender }} · {{ patient.phone }}{% if patient.date_of_birth %} · {{ patient.date_of_birth }}{% endif %}</p></div>{{ actions('patients', patient, false) }}</div>
+{% if scopes != all_scopes %}<div class="notice">أنت تطّلع على الأجزاء التي شاركها المريض معك فقط: {% for k in scopes %}{{ {'profile':'الملف الطبي والقياسات','visits':'الزيارات والوصفات','labs':'النتائج'}[k] }}{% if not loop.last %}، {% endif %}{% endfor %}.</div>{% endif %}
+{% if can_manage_portal %}<section class="panel"><div class="panel-heading"><div><p class="eyebrow">بوابة المريض</p><h2>حساب الدخول</h2></div></div>
+  {% if portal_account %}<p>للمريض حساب: <b dir="ltr">{{ portal_account.username }}</b> {% if portal_account.must_change_password %}<span class="badge">لم يغيّر كلمة المرور بعد</span>{% endif %}</p>
+  <form method="post" action="{{ url_for('portal.patient_portal_account', patient_id=patient.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="reset"><button class="button secondary" data-confirm="إنشاء كلمة مرور مؤقتة جديدة؟ ستُنهى جلساته الحالية.">إعادة تعيين كلمة المرور</button></form>
+  {% else %}<p class="muted">ليس لهذا المريض حساب بعد. أنشئ له حساباً ليحجز ويطّلع على نتائجه.</p>
+  <form method="post" action="{{ url_for('portal.patient_portal_account', patient_id=patient.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button primary">إنشاء حساب للمريض</button></form>{% endif %}</section>{% endif %}
 {% if profile.allergies %}<div class="notice"><b>⚠ حساسية:</b> {{ profile.allergies|join('، ') }}</div>{% endif %}
 <div class="content-grid two-col">
 <section class="panel"><div class="panel-heading"><div><p class="eyebrow">الملف الطبي</p><h2>الحالة والأدوية</h2></div></div>

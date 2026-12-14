@@ -1,0 +1,17 @@
+{% extends "me_base.html" %}
+{% block title %}{{ 'سحب عينة منزلي' if kind == 'lab_home' else 'حجز تحاليل' }}{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">المختبر</p><h1>{{ 'سحب عينة منزلي' if kind == 'lab_home' else 'حجز تحاليل في المختبر' }}</h1></div><a class="text-link" href="{{ url_for('me.book') }}">← الحجز</a></div>
+<section class="panel"><form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if reschedule %}<input type="hidden" name="reschedule" value="{{ reschedule }}">{% endif %}<input type="hidden" name="kind" value="{{ kind }}">
+  <fieldset class="span-two"><legend>التحاليل المطلوبة *</legend>
+    <div class="filter-bar"><input type="search" data-filter="#me-tests" placeholder="ابحث عن تحليل…" aria-label="بحث"><span class="filter-count" aria-live="polite"></span></div>
+    <div class="check-grid" id="me-tests">{% for t in tests %}<label class="check-card" data-filter-item><input type="checkbox" name="requested_tests" value="{{ t.id }}"><span>{{ t.name }}{% if t.price %} <small>({{ "%.0f"|format(t.price) }} {{ brand.currency }})</small>{% endif %}</span></label>{% endfor %}</div></fieldset>
+  {% if kind == 'lab_home' %}<label class="span-two">عنوان السحب *<input name="address" value="{{ patient.address }}" required maxlength="300"></label>{% endif %}
+  {% if days %}<fieldset class="span-two"><legend>اختر الموعد *</legend>
+    {% for day, slots in days %}<div class="me-day"><b>{{ ['الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد'][day.weekday()] }} {{ day.isoformat() }}</b>
+      <div class="me-slots">{% for s in slots %}<label class="me-slot"><input type="radio" name="start_at" value="{{ s }}" required><span>{{ s[11:] }}</span></label>{% endfor %}</div></div>{% endfor %}</fieldset>
+  <label class="span-two">ملاحظات (مثل: صيام 12 ساعة)<input name="reason" maxlength="300"></label>
+  <p class="muted span-two">بعض التحاليل تتطلب صياماً؛ سيؤكد لك المختبر التعليمات. الدفع عند السحب.</p>
+  <button class="button primary span-two" type="submit">إرسال الطلب</button>
+  {% else %}<p class="muted span-two">لا توجد مواعيد متاحة خلال الأسبوع القادم.</p>{% endif %}</form></section>
+{% endblock %}

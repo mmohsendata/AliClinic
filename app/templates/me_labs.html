@@ -1,0 +1,14 @@
+{% extends "me_base.html" %}
+{% block title %}تحاليلي{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">المختبر</p><h1>تحاليلي ونتائجي</h1></div><div class="me-quick"><a class="button primary" href="{{ url_for('me.book_lab') }}">⚗ طلب تحاليل</a><a class="button secondary" href="{{ url_for('me.book_lab', kind='lab_home') }}">🏠 سحب منزلي</a></div></div>
+{% if trends %}<section class="panel"><div class="panel-heading"><div><p class="eyebrow">تتبّع</p><h2>تطوّر نتائجي</h2></div></div>
+<div class="me-trends">{% for t in trends %}<div class="me-trend"><b>{{ t.name }}</b>
+  <div class="me-trend-val"><span class="{% if t.last.flag in ['H','HH'] %}flag-high{% elif t.last.flag in ['L','LL'] %}flag-low{% endif %}">{{ t.last.value }} <small>{{ t.unit }}</small></span>{% if t.spark %}<svg viewBox="0 0 120 32" width="120" height="32" role="img" aria-label="تطور النتيجة"><polyline points="{{ t.spark }}" fill="none" stroke="#0b746b" stroke-width="2"/></svg>{% endif %}</div>
+  <small class="muted">{{ t.points|length }} قياس · آخرها {{ t.last.date }}{% if t.range %} · المرجع {{ t.range[:40] }}{% endif %}</small></div>{% endfor %}</div></section>{% endif %}
+<section class="panel"><div class="panel-heading"><h2>طلباتي <span class="count">{{ orders|length }}</span></h2></div>
+{% for o in orders %}<article class="record-row"><div class="record-main"><b dir="ltr">{{ o.number }}</b><small>{{ o.created_at[:10] }} · {{ o.test_items|map(attribute='name')|join('، ') }}</small></div>
+  <span class="badge {% if o.status in final %}badge-green{% endif %}">{{ o.status if o.status in final else 'قيد التنفيذ' }}</span>
+  {% if o.status in final %}<a class="button secondary tiny" href="{{ url_for('me.report', order_id=o.id) }}">عرض / طباعة</a>{% endif %}</article>
+{% else %}<div class="empty-state compact"><p>لا توجد طلبات تحاليل.</p></div>{% endfor %}</section>
+{% endblock %}

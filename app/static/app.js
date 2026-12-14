@@ -188,3 +188,33 @@ document.addEventListener('click', function (event) {
     lines.querySelector("[data-barcode]")?.focus();
   }
 })();
+
+// Settings page: colour pickers, presets and live preview (no inline scripts allowed by CSP)
+(() => {
+  const form = document.querySelector("form [data-pv='primary']")?.closest("form");
+  if (!form) return;
+  const pv = document.getElementById("pv"), hex = /^#[0-9a-fA-F]{6}$/;
+  const field = (n) => form.querySelector(`[name="${n}"]`);
+  const render = () => {
+    const p = field("primary_color").value, a = field("accent_color").value;
+    if (hex.test(p)) pv.style.setProperty("--teal", p);
+    if (hex.test(a)) pv.style.setProperty("--accent", a);
+    const name = field("brand_name").value.trim();
+    if (name) { document.getElementById("pvName").textContent = name; const m = document.getElementById("pvMark"); if (!m.querySelector("img")) m.textContent = name[0]; }
+    document.getElementById("pvTag").textContent = field("tagline").value.trim() || "منصة إدارة المنشآت الطبية";
+    pv.style.borderRadius = {sharp: "4px", rounded: "12px", pill: "20px"}[field("corner_style").value] || "12px";
+    pv.style.background = field("color_scheme").value === "dark" ? "#18252a" : "";
+    pv.style.color = field("color_scheme").value === "dark" ? "#e7eef0" : "";
+  };
+  form.querySelectorAll("[data-color-for]").forEach((picker) => picker.addEventListener("input", () => { field(picker.dataset.colorFor).value = picker.value; render(); }));
+  form.querySelectorAll("[data-pv]").forEach((el) => el.addEventListener("input", () => {
+    ["primary_color", "accent_color"].forEach((n) => { const v = field(n).value, p = form.querySelector(`[data-color-for="${n}"]`); if (hex.test(v)) p.value = v; });
+    render();
+  }));
+  form.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => {
+    const [p, a] = b.dataset.preset.split("|"); field("primary_color").value = p; field("accent_color").value = a;
+    form.querySelector('[data-color-for="primary_color"]').value = p; form.querySelector('[data-color-for="accent_color"]').value = a; render();
+  }));
+  const file = form.querySelector('input[type=file]');
+  file?.addEventListener("change", () => { const f = file.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const m = document.getElementById("pvMark"); m.classList.add("has-logo"); m.innerHTML = ""; const i = document.createElement("img"); i.src = r.result; i.alt = ""; m.appendChild(i); }; r.readAsDataURL(f); });
+})();

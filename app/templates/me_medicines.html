@@ -1,0 +1,8 @@
+{% extends "me_base.html" %}
+{% block title %}أدويتي{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">الوصفات</p><h1>الأدوية التي وُصفت لي</h1></div>{% if pharmacy %}<a class="button primary" href="{{ url_for('me.pharmacy') }}">🛒 اطلب من الصيدلية</a>{% endif %}</div>
+<section class="panel">{% if rows %}<div class="table-wrap"><table><thead><tr><th>الدواء</th><th>الجرعة</th><th>المدة</th><th>الكمية</th><th>المتبقي للصرف</th><th>الطبيب</th><th>التاريخ</th><th>الحالة</th></tr></thead><tbody>
+{% for m in rows %}<tr><td><b>{{ m.item.drug_name }}</b>{% if m.item.instructions %}<br><small>{{ m.item.instructions }}</small>{% endif %}</td><td>{{ m.item.dose }} {{ m.item.frequency }}</td><td>{{ m.item.duration_days or '—' }} يوم</td><td>{{ m.item.quantity }}</td><td>{{ m.remaining }}</td><td>{{ providers[m.rx.provider_id].full_name if m.rx.provider_id in providers else '—' }}</td><td>{{ m.rx.created_at[:10] }}</td><td><span class="badge {% if m.active and m.remaining > 0 %}badge-green{% endif %}">{{ 'جارية' if m.active and m.remaining > 0 else ('مصروفة' if m.rx.status == 'dispensed' else 'ملغاة / منتهية') }}</span></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="empty-state compact"><p>لا توجد وصفات مسجلة.</p></div>{% endif %}</section>
+{% endblock %}

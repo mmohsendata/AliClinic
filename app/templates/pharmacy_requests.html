@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}طلبات المرضى{% endblock %}
+{% block breadcrumb %}طلبات المرضى{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">الصيدلية</p><h1>طلبات المرضى</h1><p class="muted">طلبات أدوية من بوابة المريض: اقبل، جهّز، ثم سلّم (يُصدر البيع والفاتورة ويخصم المخزون). الأدوية الموصوفة تُصرف على الوصفة نفسها.</p></div></div>
+<section class="panel">{% for r in rows %}<article class="record-row"><div class="record-main"><b dir="ltr">{{ r.number }}</b> — {{ patients[r.patient_id].name if r.patient_id in patients else '—' }}
+  <small>{{ r.created_at[:16].replace('T',' ') }} · {{ 'توصيل: ' ~ r.address if r.fulfilment == 'delivery' else 'استلام من الصيدلية' }}{% if r.prescription_id %} · بوصفة{% endif %} · {% for i in r['items'] %}{{ i.drug_name }} ×{{ i.quantity|int }}{% if not loop.last %}، {% endif %}{% endfor %}{% if r.notes %} · «{{ r.notes }}»{% endif %}</small></div>
+  <span class="badge {% if r.status in ['completed','ready'] %}badge-green{% endif %}">{{ {'requested':'جديد','accepted':'مقبول','ready':'جاهز','completed':'سُلِّم','rejected':'مرفوض','cancelled':'ألغاه المريض'}[r.status] }}</span>
+  {% if r.status not in final %}
+  {% if r.status == 'requested' %}<form method="post" action="{{ url_for('pharmacy.patient_request_action', request_id=r.id, action='accept') }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button secondary tiny">قبول</button></form>{% endif %}
+  {% if r.status == 'accepted' %}<form method="post" action="{{ url_for('pharmacy.patient_request_action', request_id=r.id, action='ready') }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button secondary tiny">جاهز</button></form>{% endif %}
+  {% if r.status in ['accepted','ready'] %}<form method="post" action="{{ url_for('pharmacy.patient_request_action', request_id=r.id, action='complete') }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button primary tiny" data-confirm="تسليم الطلب وإصدار الفاتورة؟">تسليم وفوترة</button></form>{% endif %}
+  <form method="post" action="{{ url_for('pharmacy.patient_request_action', request_id=r.id, action='reject') }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input name="reason" placeholder="سبب الرفض" aria-label="سبب الرفض"><button class="button danger tiny">رفض</button></form>{% endif %}
+  {% if r.reject_reason %}<small class="muted">سبب الرفض: {{ r.reject_reason }}</small>{% endif %}</article>
+{% else %}<div class="empty-state compact"><p>لا توجد طلبات من المرضى.</p></div>{% endfor %}</section>
+{% endblock %}

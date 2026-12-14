@@ -1,0 +1,9 @@
+{% extends "me_base.html" %}
+{% block title %}طلبات الصيدلية{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">الصيدلية</p><h1>طلباتي</h1></div><a class="button primary" href="{{ url_for('me.pharmacy') }}">طلب جديد</a></div>
+<section class="panel">{% for r in rows %}<article class="record-row"><div class="record-main"><b dir="ltr">{{ r.number }}</b><small>{{ r.created_at[:16].replace('T',' ') }} · {{ 'توصيل' if r.fulfilment == 'delivery' else 'استلام' }} · {% for i in r['items'] %}{{ i.drug_name }} ×{{ i.quantity|int }}{% if not loop.last %}، {% endif %}{% endfor %}{% if r.reject_reason %} · سبب الرفض: {{ r.reject_reason }}{% endif %}</small></div>
+  <span class="badge {% if r.status in ['completed','ready'] %}badge-green{% endif %}">{{ {'requested':'بانتظار المراجعة','accepted':'تم القبول','ready':'جاهز','completed':'تم التسليم','rejected':'مرفوض','cancelled':'ملغي'}[r.status] }}</span>
+  {% if r.status in ['requested','accepted'] %}<form method="post" action="{{ url_for('me.pharmacy_request_cancel', request_id=r.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button danger tiny" data-confirm="إلغاء الطلب؟">إلغاء</button></form>{% endif %}</article>
+{% else %}<div class="empty-state compact"><p>لا توجد طلبات.</p></div>{% endfor %}</section>
+{% endblock %}

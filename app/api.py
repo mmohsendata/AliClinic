@@ -245,3 +245,31 @@ def lab_results_submit(number):
                      reason="instrument update" if existing else "", values=values)
         saved.append(entry["test_code"])
     return jsonify({"saved": saved, "status": "draft - awaiting reviewer approval"}), 201
+
+
+@api.post("/payments/webhook")
+def payments_webhook():
+    """Payment provider -> app. Signed with HMAC-SHA256 (header X-Signature) using PAYMENTS_WEBHOOK_SECRET."""
+    from app.services import payments, site_settings
+    body = request.get_data()
+    try:
+        session_id, status, amount, reference, slug = payments.parse_webhook(body)  # parse only to find the tenant; verified below
+    except ServiceError:
+        return error("invalid signature", 401)
+    tenant = current_app.extensions["tenants"].by_slug(slug)
+    if tenant is None or tenant["status"] != "active":
+        return error("invalid signature", 401)  # same answer as a bad signature: do not reveal which tenants exist
+    tstore = current_app.extensions["tenants"].store_for(tenant)
+    mode, _url, secret = site_settings.payments_config(tstore.read())
+    if mode != "hosted" or not payments.verify(secret, body, request.headers.get("X-Signature", "")):
+        return error("invalid signature", 401)
+    try:
+        outcome = {"paid": "paid", "failed": "failed", "cancelled": "cancelled"}.get(status)
+        if outcome is None:
+            return error("unknown status", 422)
+        session = payments.complete_session(tstore, session_id, outcome, amount, reference, provider="hosted")
+        if session["status"] == "needs_review" and str(session["reference"]).startswith("amount mismatch"):
+            return error("amount does not match the session", 422)
+    except ServiceError as exc:
+        return error(str(exc), 422)
+    return jsonify({"ok": True})

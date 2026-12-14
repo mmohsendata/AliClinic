@@ -1,0 +1,20 @@
+{% extends "me_base.html" %}
+{% block title %}الخصوصية والمشاركة{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">أنت المتحكم</p><h1>من يستطيع الاطلاع على سجلي؟</h1><p class="muted">لا يطّلع الأطباء على ملفك الطبي ونتائجك إلا بإذنك، أو أثناء موعد/زيارة جارية معهم. يمكنك الإلغاء في أي وقت.</p></div></div>
+<div class="content-grid two-col">
+<section class="panel"><div class="panel-heading"><h2>مشاركة جديدة</h2></div>
+  <form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="span-two">الطبيب<select name="provider_id" required><option value="">اختر الطبيب</option>{% for d in doctors %}<option value="{{ d.id }}">{{ d.full_name }}{% if d.specialty %} — {{ d.specialty }}{% endif %}</option>{% endfor %}</select></label>
+    <fieldset class="span-two"><legend>ما الذي أشاركه؟</legend>{% for k, label in scopes.items() %}<label class="check-card"><input type="checkbox" name="scopes" value="{{ k }}" checked><span>{{ label }}</span></label>{% endfor %}</fieldset>
+    <label>المدة<select name="days">{% for d, label in durations.items() %}<option value="{{ d }}" {% if d == 30 %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label><span></span>
+    <button class="button primary span-two">مشاركة</button></form></section>
+<section class="panel"><div class="panel-heading"><h2>المشاركات الحالية <span class="count">{{ grants|length }}</span></h2></div>
+  {% for g in grants %}<article class="record-row"><div class="record-main"><b>{{ providers[g.provider_id].full_name if g.provider_id in providers else '—' }}</b><small>{% for s in g.scopes %}{{ scopes[s] }}{% if not loop.last %}، {% endif %}{% endfor %} · حتى {{ g.expires_at[:10] }}</small></div>
+    <form method="post" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="revoke"><input type="hidden" name="grant_id" value="{{ g.id }}"><button class="button danger tiny" data-confirm="إلغاء هذه المشاركة؟">إلغاء</button></form></article>
+  {% else %}<div class="empty-state compact"><p>لا توجد مشاركات.</p></div>{% endfor %}</section>
+</div>
+<section class="panel"><div class="panel-heading"><div><p class="eyebrow">الشفافية</p><h2>سجل الاطلاع على ملفي</h2></div></div>
+  {% if log %}<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>المستخدم</th><th>الدور</th></tr></thead><tbody>{% for l in log %}<tr><td>{{ l.at[:16].replace('T',' ') }}</td><td>{{ l.who }}</td><td>{{ role_labels.get(l.role, l.role) }}</td></tr>{% endfor %}</tbody></table></div>
+  {% else %}<p class="muted">لم يطّلع أحد على ملفك بعد.</p>{% endif %}</section>
+{% endblock %}

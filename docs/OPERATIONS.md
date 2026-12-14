@@ -54,3 +54,39 @@ New tenants can load a starter catalogue so they are not empty:
 
 Content (`app/services/startup_data.py`): ~78 lab tests with adult reference ranges + 24 lab supplies, ~113 generic medicines (Rx / controlled flags, no stock), ~33 specialties for sign-up suggestions.
 Rules: safe to re-run (never overwrites edits); prices are 0; lab tests are **not approved** until the lab director reviews them in the catalogue (or `--approve-lab` records the reviewer); edit the lists in the module to match local practice. The data is generic starter content, not a licensed drug/lab database.
+
+## Patient portal operations
+
+**Alerts to patients.** Booking, confirmation/cancellation, lab results ready (never the values), pharmacy request updates,
+new messages and payment receipts create an in-app alert for every patient with a portal login. SMS/WhatsApp are queued when the
+business configured a connector, e-mail when `SMTP_HOST` is set and the patient has an address; patients can opt out of both in
+*My profile*. Delivery happens when you run `flask --app run.py data send-reminders` (also queues 24h appointment reminders) -
+schedule it every few minutes (cron / Task Scheduler).
+
+**Online payments** (`PAYMENTS_MODE`):
+* `off` (default) - no pay button; patients settle at the front desk.
+* `sandbox` - built-in simulated checkout. **No real money moves**; use for demos and tests only.
+* `hosted` - the patient is redirected to `PAYMENTS_CHECKOUT_URL?session=<id>&amount=<n>&return=<url>`. Your provider (or a small
+  bridge in front of Stripe/Paymob/etc.) must call `POST /api/v1/payments/webhook` with JSON
+  `{"tenant":"<slug>","session_id":"...","status":"paid|failed|cancelled","amount":123.45,"reference":"..."}` and header
+  `X-Signature: hex(HMAC_SHA256(PAYMENTS_WEBHOOK_SECRET, raw body))`. The call is idempotent; an amount mismatch, or a payment
+  for an invoice already settled elsewhere, marks the session `needs_review` (Records > payment sessions) for a manual refund.
+  This application never sees card data. No provider is bundled: connecting a real gateway needs your merchant account.
+
+**Messaging.** Patients message the front desk or a published doctor; doctors/nurses see their own threads, reception and admins the
+desk. Text only, 2000 characters, rate limited; it is not an emergency channel (the screens say so).
+
+**Patient data export.** *My profile > Download my data* gives the patient one JSON file of everything held about them.
+
+## Settings page (Admin > الإعدادات والهوية, `/admin/settings`)
+
+Everything below is per business (tenant), saved in `site_settings`, audited, and needs no restart or file edits:
+
+* **Identity & colours** - site name, tagline, logo (PNG/JPG/WEBP/GIF/SVG up to 150 KB, stored inside the tenant data), contact details, currency symbol,
+  primary/accent colours (picker, presets, live preview), light/dark/auto scheme, font size, corner style, lab-report header/footer text.
+  Applied to the dashboard, login page, patient portal and printed lab reports (reports always stay light).
+* **Portal & sign-up** - switch patient self-sign-up, provider self-sign-up and the public provider directory on/off; login welcome text.
+* **Online payments** - mode, hosted checkout URL and webhook secret (encrypted). Blank mode = fall back to `PAYMENTS_*` environment variables.
+  The webhook is verified with the **business's** secret (looked up from the `tenant` field in the payload).
+* **E-mail (SMTP)** - host/port/user/password (encrypted)/from/STARTTLS and a "send test e-mail" button. Blank host = `SMTP_*` environment variables.
+* **SMS / WhatsApp** - existing connectors page, linked from the same tabs. Business info and backups are one click away too.

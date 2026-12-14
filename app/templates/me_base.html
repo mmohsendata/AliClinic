@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}بوابة المريض{% endblock %} | {{ brand.name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  {% include "_brand_head.html" %}
+</head>
+<body class="me-body">
+<a class="skip-link" href="#main">تخطَّ إلى المحتوى</a>
+<header class="me-top">
+  <div class="me-top-in">
+    <a class="me-brand" href="{{ url_for('me.home') }}">{% from "_brand.html" import mark with context %}{{ mark() }}<span><b>{{ brand.name }}</b><small>بوابة المريض</small></span></a>
+    <div class="me-user"><span>{{ user.display_name or user.username }}</span>
+      <a class="text-link" href="{{ url_for('account.security') }}">الأمان</a>
+      <form method="post" action="{{ url_for('main.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="logout" type="submit">خروج</button></form></div>
+  </div>
+  <nav class="me-nav" aria-label="القائمة">
+    {% set cnt = me_counts() %}
+    {% macro tab(ep, icon, label, badge=0) %}<a href="{{ url_for(ep) }}" class="{% if request.endpoint == ep %}active{% endif %}"{% if request.endpoint == ep %} aria-current="page"{% endif %}><span>{{ icon }}</span>{{ label }}{% if badge %}<i class="nav-badge">{{ badge }}</i>{% endif %}</a>{% endmacro %}
+    {{ tab('me.home','◫','الرئيسية') }}{{ tab('me.book','✚','احجز') }}{{ tab('me.my_appointments','▣','مواعيدي') }}
+    {% if 'lab' in active_modules %}{{ tab('me.labs','⚗','تحاليلي') }}{% endif %}
+    {{ tab('me.history','☰','سجلي') }}{{ tab('me.medicines','℞','أدويتي') }}
+    {% if 'pharmacy' in active_modules %}{{ tab('me.pharmacy','🛒','الصيدلية') }}{% endif %}
+    {{ tab('me.messages','✉','رسائلي', cnt.messages) }}{{ tab('me.alerts','🔔','التنبيهات', cnt.alerts) }}{{ tab('me.invoices','¤','الفواتير') }}{{ tab('me.access','⚿','الخصوصية') }}{{ tab('me.profile','☺','ملفي') }}
+  </nav>
+</header>
+<main class="me-main" id="main">
+  {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<div class="flash flash-{{ category }}" role="alert">{{ message }}</div>{% endfor %}{% endwith %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="me-foot">بياناتك الطبية سرّية ولا يطّلع عليها الأطباء إلا بإذنك. للاستفسار تواصل مع المنشأة{% if org and org.phone %}: <span dir="ltr">{{ org.phone }}</span>{% endif %}.</footer>
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

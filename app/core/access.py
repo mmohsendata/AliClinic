@@ -15,8 +15,9 @@ ROLE_LABELS = {
     "nurse": "ممرض/ة",
     "pharmacist": "صيدلي",
     "pharmacy_assistant": "مساعد صيدلي",
+    "patient": "مريض",
 }
-ASSIGNABLE_ROLES = tuple(ROLE_LABELS)
+ASSIGNABLE_ROLES = tuple(r for r in ROLE_LABELS if r != "patient")
 
 # Roles a person may pick when registering themselves (admin approval required).
 SELF_SIGNUP_KINDS = {
@@ -28,10 +29,11 @@ SELF_SIGNUP_KINDS = {
 
 PERMISSIONS = {
     "admin": {"*"},
+    "patient": {"portal.patient"},
     "receptionist": {
         "patients.read", "patients.write", "medical.read", "appointments.manage",
         "billing.read", "billing.manage", "lab.catalog.view", "lab.catalog.edit", "lab.orders",
-        "lab.report", "clinic.view",
+        "lab.report", "clinic.view", "messages.handle",
     },
     "technician": {"patients.read", "lab.process", "lab.inventory", "lab.report"},
     "reviewer": {"patients.read", "lab.catalog.view", "lab.catalog.approve",
@@ -45,11 +47,11 @@ PERMISSIONS = {
         "patients.read", "patients.write", "medical.read", "medical.write",
         "appointments.own", "clinic.encounters", "clinic.prescribe",
         "clinic.view", "lab.orders", "lab.report", "profile.own",
-        "billing.read",
+        "billing.read", "messages.handle",
     },
     "nurse": {
         "patients.read", "medical.read", "medical.write", "clinic.view",
-        "appointments.own", "profile.own",
+        "appointments.own", "profile.own", "messages.handle",
     },
     "pharmacist": {
         "patients.read", "patients.write", "medical.read",

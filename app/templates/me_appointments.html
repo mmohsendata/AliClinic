@@ -1,0 +1,11 @@
+{% extends "me_base.html" %}
+{% block title %}مواعيدي{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">الحجوزات</p><h1>مواعيدي</h1></div><a class="button primary" href="{{ url_for('me.book') }}">✚ حجز جديد</a></div>
+<section class="panel">
+{% for a in rows %}<article class="record-row"><div class="record-main"><b>{{ a.start_at.replace('T',' ') }}</b>
+  <small>{{ kinds[a.kind] }}{% if a.provider_id and a.provider_id in providers %} · {{ providers[a.provider_id].full_name }}{% endif %}{% if a.address %} · 📍 {{ a.address }}{% endif %}{% if a.requested_tests %} · {% for t in a.requested_tests %}{{ tests[t].name if t in tests else '—' }}{% if not loop.last %}، {% endif %}{% endfor %}{% endif %}{% if a.cancelled_reason %} · سبب الإلغاء: {{ a.cancelled_reason }}{% endif %}</small></div>
+  <span class="badge {% if a.status == 'confirmed' %}badge-green{% endif %}">{{ {'requested':'بانتظار التأكيد','confirmed':'مؤكد','checked_in':'حضرت','completed':'اكتمل','cancelled':'ملغي','no_show':'لم تحضر'}[a.status] }}</span>
+  {% if a.status in active %}<a class="button secondary tiny" href="{% if a.kind in ['lab','lab_home'] %}{{ url_for('me.book_lab', kind=a.kind, reschedule=a.id) }}{% elif a.provider_id %}{{ url_for('me.book_doctor', provider_id=a.provider_id, reschedule=a.id) }}{% else %}{{ url_for('me.book') }}{% endif %}">تغيير الموعد</a><form method="post" action="{{ url_for('me.cancel_appointment', appointment_id=a.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button danger tiny" data-confirm="إلغاء هذا الموعد؟">إلغاء</button></form>{% endif %}</article>
+{% else %}<div class="empty-state compact"><h3>لا توجد حجوزات</h3><a class="button primary" href="{{ url_for('me.book') }}">احجز الآن</a></div>{% endfor %}</section>
+{% endblock %}

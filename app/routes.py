@@ -67,8 +67,11 @@ from app.services.lab import (
 
 bp = Blueprint("main", __name__)
 
+from app.services import site_settings
 from app.services import records as _records
 from app.services import report_comment
+from app.services import patient_portal
+from app.services import messaging
 from app.web.reportview import render_report
 
 
@@ -82,7 +85,7 @@ def inject_user():
     except NoTenant:  # multi-tenant login page before an organization is chosen
         return {"user": None, "role_labels": ROLE_LABELS, "module_labels": MODULES, "active_modules": set(),
                 "can": lambda permission: False, "rec_can": lambda *a, **k: False, "org": None, "demo_mode": False, "attendance_enabled": False,
-                "multi_tenant": True, "tenant": None}
+                "multi_tenant": True, "tenant": None, "brand": site_settings.brand({"organizations": [], "site_settings": {}})}
     return {
         "multi_tenant": g.get("multi_tenant", False),
         "tenant": g.get("tenant"),
@@ -91,8 +94,10 @@ def inject_user():
         "module_labels": MODULES,
         "active_modules": org_modules(data),
         "can": lambda permission: has_permission(active_user, permission),
+        "msg_unread": lambda: messaging.staff_unread(data, active_user) if active_user and active_user["role"] != "patient" else 0,
         "rec_can": lambda coll, action, record=None: _records.can(active_user, coll, action, org_modules(data), record, data),
         "org": get_org(data),
+        "brand": site_settings.brand(data),
         "demo_mode": data.get("demo_seeded", False),
         "attendance_enabled": bool(
             active_user
@@ -216,7 +221,9 @@ def _complete_login(user):
     session.permanent = True
     start_attendance(store(), user["id"])
     store().update(lambda d: audit(d, user, "auth.login", user["id"]))
-    return redirect(url_for("main.change_password" if user.get("must_change_password") else "main.dashboard"))
+    if user.get("must_change_password"):
+        return redirect(url_for("main.change_password"))
+    return redirect(url_for("me.home" if user["role"] == "patient" else "main.dashboard"))
 
 
 @bp.get("/login")
@@ -370,10 +377,12 @@ def patients():
             flash(str(exc), "error")
     data = store().read()
     query = request.args.get("q", "").strip().casefold()
+    viewer = current_user()
     records = [
         item for item in data["patients"]
-        if not query or query in item["name"].casefold() or query in item["phone"].casefold()
-        or query in item["medical_record_number"].casefold()
+        if (viewer["role"] not in patient_portal.CLINICAL_ROLES or patient_portal.staff_scopes(data, viewer, item["id"]))
+        and (not query or query in item["name"].casefold() or query in item["phone"].casefold()
+        or query in item["medical_record_number"].casefold())
     ]
     return render_template("patients.html", patients=records)
 
@@ -733,6 +742,9 @@ def report(order_id):
     if order["status"] not in {"معتمد", "مكتمل"}:
         flash("لا يمكن عرض تقرير قبل اعتماد النتائج.", "error")
         return redirect(url_for("main.orders"))
+    if "labs" not in patient_portal.staff_scopes(data, current_user(), order["patient_id"]):
+        flash("هذا المريض لم يمنحك صلاحية الاطلاع على نتائجه.", "error")
+        return redirect(url_for("main.dashboard"))
     can_edit = has_permission(current_user(), "lab.approve")
     if can_edit and "report_comment" not in order:
         report_comment.ensure_comment(store(), order_id, current_user(), build_report)

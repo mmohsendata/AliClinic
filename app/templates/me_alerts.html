@@ -1,0 +1,9 @@
+{% extends "me_base.html" %}
+{% block title %}التنبيهات{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">المتابعة</p><h1>تنبيهاتي</h1></div>
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button secondary">تعليم الكل كمقروء</button></form></div>
+<section class="panel">{% for n in rows %}<article class="record-row {{ '' if n.read_at else 'unread' }}"><div class="record-main"><b>{{ n.title or 'تنبيه' }}</b><small>{{ n.message }}</small><small class="muted">{{ n.created_at[:16].replace('T',' ') }}</small></div>
+  {% if not n.read_at %}<span class="badge badge-red">جديد</span>{% endif %}</article>
+{% else %}<div class="empty-state compact"><p>لا توجد تنبيهات.</p></div>{% endfor %}</section>
+{% endblock %}

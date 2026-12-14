@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ thread.subject }}{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('staffmsg.inbox') }}">رسائل المرضى</a> › {{ thread.subject }}{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">{{ patient.name if patient else '' }}</p><h1>{{ thread.subject }}</h1></div>
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button secondary" name="action" value="{{ 'close' if thread.status == 'open' else 'open' }}">{{ 'إغلاق المحادثة' if thread.status == 'open' else 'إعادة فتح' }}</button></form></div>
+<section class="panel"><div class="chat">{% for m in thread.messages %}<div class="bubble {{ 'mine' if m.sender_role == 'staff' else '' }}"><small>{{ m.sender_name }} · {{ m.at[:16].replace('T',' ') }}</small><p>{{ m.body }}</p></div>{% endfor %}</div>
+  <form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label class="span-two">ردّك<textarea name="body" rows="3" maxlength="2000" required></textarea></label>
+  <p class="muted span-two">لا تُرسل تشخيصات حاسمة أو معلومات حساسة بالرسائل؛ ادعُ المريض لموعد عند الحاجة.</p>
+  <button class="button primary span-two">إرسال الرد</button></form></section>
+{% endblock %}

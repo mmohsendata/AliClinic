@@ -1,0 +1,11 @@
+{% extends "me_base.html" %}
+{% block title %}رسالة جديدة{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">التواصل</p><h1>رسالة جديدة</h1></div><a class="text-link" href="{{ url_for('me.messages') }}">← رسائلي</a></div>
+<section class="panel"><div class="notice">هذه الرسائل للاستفسارات غير العاجلة. في الطوارئ اتصل بالإسعاف أو توجّه لأقرب مستشفى.</div>
+<form method="post" class="form-grid" style="margin-top:1rem"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label class="span-two">إلى<select name="provider_id"><option value="">مكتب الاستقبال</option>{% for d in doctors %}<option value="{{ d.id }}" {% if d.id == chosen %}selected{% endif %}>{{ d.full_name }}{% if d.specialty %} — {{ d.specialty }}{% endif %}</option>{% endfor %}</select></label>
+  <label class="span-two">العنوان<input name="subject" required maxlength="120"></label>
+  <label class="span-two">الرسالة<textarea name="body" rows="5" required maxlength="2000"></textarea></label>
+  <button class="button primary span-two">إرسال</button></form></section>
+{% endblock %}

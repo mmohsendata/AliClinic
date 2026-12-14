@@ -1,0 +1,40 @@
+{% extends "me_base.html" %}
+{% block title %}ملفي{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">{{ patient.medical_record_number }}</p><h1>ملفي الشخصي والطبي</h1><p class="muted">حدّث بياناتك لتصل إليك المنشأة بسهولة. المعلومات الطبية التي تضيفها يراها الأطباء المصرّح لهم فقط.</p></div></div>
+<div class="content-grid two-col">
+<section class="panel"><div class="panel-heading"><h2>بيانات التواصل</h2></div>
+  <p class="muted">الاسم: <b>{{ patient.name }}</b>{% if patient.date_of_birth %} · {{ patient.date_of_birth }}{% endif %} · {{ patient.gender }}</p>
+  <form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="contact">
+    <label>الهاتف *<input name="phone" value="{{ patient.phone }}" required maxlength="30"></label><label>البريد الإلكتروني<input type="email" name="email" value="{{ patient.email }}" maxlength="120"></label>
+    <label class="span-two">العنوان (للتوصيل والزيارات المنزلية)<input name="address" value="{{ patient.address }}" maxlength="200"></label>
+    <label class="span-two">جهة اتصال للطوارئ<input name="emergency_contact" value="{{ patient.emergency_contact }}" maxlength="120"></label>
+    <button class="button primary span-two">حفظ</button></form></section>
+<section class="panel"><div class="panel-heading"><h2>ملفي الطبي</h2></div>
+  <form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="medical">
+    <label>فصيلة الدم<select name="blood_type">{% for b in blood_types %}<option value="{{ b }}" {% if b == profile.blood_type %}selected{% endif %}>{{ b or 'غير محدد' }}</option>{% endfor %}</select></label><span></span>
+    <label class="span-two">الحساسية (واحدة في كل سطر)<textarea name="allergies" rows="2">{{ profile.allergies|join('\n') }}</textarea></label>
+    <label class="span-two">الأمراض المزمنة<textarea name="chronic_conditions" rows="2">{{ profile.chronic_conditions|join('\n') }}</textarea></label>
+    <label class="span-two">أدوية أتناولها حالياً<textarea name="current_medications" rows="2">{{ profile.current_medications|join('\n') }}</textarea></label>
+    <label class="span-two">التاريخ العائلي<textarea name="family_history" rows="2" maxlength="1000">{{ profile.family_history }}</textarea></label>
+    <label class="span-two">ملاحظات<textarea name="notes" rows="2" maxlength="2000">{{ profile.notes }}</textarea></label>
+    <button class="button primary span-two">حفظ الملف الطبي</button></form></section>
+</div>
+<div class="content-grid two-col">
+<section class="panel"><div class="panel-heading"><h2>التنبيهات</h2></div>
+  <form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="notify">
+    <label class="check-card"><input type="checkbox" name="notify_sms" value="yes" {% if patient.notify_sms is not defined or patient.notify_sms %}checked{% endif %}><span>رسائل SMS / واتساب</span></label>
+    <label class="check-card"><input type="checkbox" name="notify_email" value="yes" {% if patient.notify_email is not defined or patient.notify_email %}checked{% endif %}><span>البريد الإلكتروني</span></label>
+    <p class="muted span-two">تصلك دائماً التنبيهات داخل البوابة. لا نرسل نتائجك في الرسائل، فقط إشعار بأنها جاهزة.</p>
+    <button class="button secondary span-two">حفظ</button></form></section>
+<section class="panel"><div class="panel-heading"><h2>بياناتي</h2></div><p class="muted">نزّل نسخة كاملة من بياناتك المخزنة لدينا (ملف JSON).</p><a class="button secondary" href="{{ url_for('me.export') }}">⬇ تنزيل بياناتي</a></section>
+</div>
+<section class="panel"><div class="panel-heading"><h2>قياساتي الحيوية</h2></div>
+  <form method="post" action="{{ url_for('me.add_vitals') }}" class="form-grid vitals-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>الوزن (كجم)<input name="weight_kg" type="number" step="0.1"></label><label>الطول (سم)<input name="height_cm" type="number" step="0.1"></label>
+    <label>الضغط الانقباضي<input name="systolic" type="number"></label><label>الضغط الانبساطي<input name="diastolic" type="number"></label>
+    <label>النبض<input name="heart_rate" type="number"></label><label>الحرارة (°م)<input name="temperature_c" type="number" step="0.1"></label>
+    <label>السكر (مجم/دل)<input name="glucose_mg_dl" type="number" step="0.1"></label><label>تشبع الأكسجين %<input name="spo2" type="number"></label>
+    <button class="button secondary span-two">تسجيل قياس جديد</button></form>
+  {% if vitals %}<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>الضغط</th><th>النبض</th><th>الوزن</th><th>BMI</th><th>حرارة</th><th>سكر</th><th>SpO₂</th></tr></thead><tbody>{% for v in vitals %}<tr><td>{{ v.recorded_at[:16].replace('T',' ') }}</td><td>{{ v.systolic or '—' }}/{{ v.diastolic or '—' }}</td><td>{{ v.heart_rate or '—' }}</td><td>{{ v.weight_kg or '—' }}</td><td>{{ v.bmi or '—' }}</td><td>{{ v.temperature_c or '—' }}</td><td>{{ v.glucose_mg_dl or '—' }}</td><td>{{ v.spo2 or '—' }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}</section>
+{% endblock %}

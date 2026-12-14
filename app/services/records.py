@@ -57,6 +57,10 @@ CONFIG = {
     "sales": ("مبيعات الصيدلية", "number", None, (ADMIN,)),
     "purchase_orders": ("أوامر الشراء", "number", ("pharmacy.stock",), (ADMIN,)),
     "sale_returns": ("مرتجعات الصيدلية", "number", None, (ADMIN,)),
+    "access_grants": ("مشاركات سجل المريض", "id", None, (ADMIN,)),
+    "pharmacy_requests": ("طلبات المرضى للصيدلية", "number", None, (ADMIN,)),
+    "message_threads": ("رسائل المرضى", "subject", None, (ADMIN,)),
+    "payment_sessions": ("جلسات الدفع الإلكتروني", "id", None, (ADMIN,)),
     "branches": ("الفروع", "name", (ADMIN,), (ADMIN,)),
 }
 # audit_logs / login_attempts are deliberately absent: the audit trail must stay tamper-proof.
@@ -100,7 +104,7 @@ FIELD_LABELS = {
     "id": "المعرّف", "created_at": "تاريخ الإنشاء", "medical_record_number": "رقم الملف", "number": "الرقم",
     "status": "الحالة", "patient_id": "المريض", "order_id": "الطلب", "created_by": "أنشأه", "is_demo": "تجريبي",
     "name": "الاسم", "english_name": "الاسم بالإنجليزية", "gender": "الجنس", "date_of_birth": "تاريخ الميلاد",
-    "phone": "الهاتف", "national_id": "رقم الهوية", "email": "البريد الإلكتروني", "address": "العنوان",
+    "phone": "الهاتف", "fulfilment": "طريقة الاستلام", "address_note": "", "national_id": "رقم الهوية", "email": "البريد الإلكتروني", "address": "العنوان",
     "emergency_contact": "جهة اتصال الطوارئ", "blood_type": "فصيلة الدم", "allergies": "الحساسية (واحدة في كل سطر)",
     "chronic_conditions": "الأمراض المزمنة (واحد في كل سطر)", "current_medications": "الأدوية الحالية (واحد في كل سطر)",
     "family_history": "التاريخ العائلي", "notes": "ملاحظات", "recorded_at": "وقت التسجيل", "weight_kg": "الوزن (كجم)",
@@ -145,6 +149,9 @@ OWNED = {
     ("provider_profiles", "user_id"), ("attendance_profiles", "user_id"), ("attendance_schedules", "user_id"),
     ("attendance_sessions", "user_id"), ("attendance_excuses", "user_id"), ("webhook_events", "subscription_id"),
     ("drug_batches", "drug_id"), ("sale_returns", "sale_id"),
+    ("access_grants", "patient_id"), ("access_grants", "provider_id"), ("users", "patient_id"),
+    ("pharmacy_requests", "patient_id"), ("message_threads", "patient_id"), ("payment_sessions", "invoice_id"),
+    ("payment_sessions", "patient_id"),
 }
 
 
@@ -230,7 +237,7 @@ def choices_for(coll, field):
     if coll == "appointments" and field == "status":
         return APPOINTMENT_STATUSES
     if coll == "users" and field == "role":
-        return ASSIGNABLE_ROLES
+        return ASSIGNABLE_ROLES + ("patient",)
     return None
 
 
@@ -380,6 +387,8 @@ def update_record(store, coll, record_id, form, actor):
                 raise ServiceError(f"قيمة «{label}» غير صالحة.")
             changes[name] = value
         if coll == "users":
+            if (changes.get("role") == "patient") != (record["role"] == "patient"):
+                raise ServiceError("لا يمكن تحويل حساب مريض إلى موظف أو العكس؛ أنشئ حساباً جديداً.")
             if changes.get("username"):
                 if any(u["id"] != record_id and u["username"].casefold() == changes["username"].casefold() for u in data["users"]):
                     raise ServiceError("اسم المستخدم مستخدم بالفعل.")

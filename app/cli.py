@@ -139,10 +139,10 @@ def deliver_webhooks(limit):
 @click.option("--hours", default=24, help="Queue reminders for appointments starting within N hours.")
 def send_reminders(hours):
     """Queue upcoming-appointment reminders and deliver them through each tenant's configured connector."""
-    from app.services import connectors, notifications
+    from app.services import connectors, notifications, site_settings
     for tenant in each_active_tenant():
         queued = notifications.queue_appointment_reminders(store(), hours)
-        sender = connectors.sender_for(store())
+        sender = notifications.combined_sender(connectors.sender_for(store()), site_settings.smtp_config(store().read()))
         if sender is None:
             click.echo(f"[{tenant['slug']}] queued={queued}; no notification connector configured.")
             continue

@@ -4,6 +4,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from app.core.access import current_user, has_permission, permission_required, store
 from app.core.common import ServiceError
 from app.services import pharmacy as svc
+from app.services import patient_portal as pp
 
 pharmacy = Blueprint("pharmacy", __name__, url_prefix="/pharmacy")
 M = "pharmacy"
@@ -226,3 +227,27 @@ def sale_return(sale_id):
     except ServiceError as exc:
         _err(exc)
     return redirect(url_for("pharmacy.sales"))
+
+
+@pharmacy.get("/patient-requests")
+@permission_required("pharmacy.sell", module=M)
+def patient_requests():
+    data = store().read()
+    rows = sorted(data["pharmacy_requests"], key=lambda r: (r["status"] in pp.REQUEST_FINAL, r["created_at"]), reverse=False)
+    rows.sort(key=lambda r: r["status"] in pp.REQUEST_FINAL)
+    return render_template("pharmacy_requests.html", rows=rows, final=pp.REQUEST_FINAL,
+                           patients={p["id"]: p for p in data["patients"]})
+
+
+@pharmacy.post("/patient-requests/<request_id>/<action>")
+@permission_required("pharmacy.sell", module=M)
+def patient_request_action(request_id, action):
+    if action not in {"accept", "reject", "ready", "complete"}:
+        flash("إجراء غير معروف.", "error")
+        return redirect(url_for("pharmacy.patient_requests"))
+    try:
+        pp.staff_request_action(store(), request_id, action, current_user(), request.form.get("reason", ""))
+        flash("تم تحديث الطلب." if action != "complete" else "تم تسليم الطلب وإصدار الفاتورة.", "success")
+    except ServiceError as exc:
+        _err(exc)
+    return redirect(url_for("pharmacy.patient_requests"))

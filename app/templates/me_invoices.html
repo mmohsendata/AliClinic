@@ -1,0 +1,11 @@
+{% extends "me_base.html" %}
+{% block title %}الفواتير{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">المالية</p><h1>فواتيري</h1>{% if due > 0 %}<p class="muted">إجمالي المستحق: <b>{{ "%.2f"|format(due) }} {{ brand.currency }}</b> — يُسدَّد في المنشأة.</p>{% endif %}</div></div>
+<section class="panel">{% for i in rows %}<details class="me-visit"><summary><b dir="ltr">{{ i.number }}</b> — {{ i.created_at[:10] }} — {{ "%.2f"|format(i.total) }} {{ brand.currency }} <span class="badge {% if i.status == 'paid' %}badge-green{% endif %}">{{ {'unpaid':'غير مدفوعة','partial':'جزئي','paid':'مدفوعة'}[i.status] }}</span></summary>
+  <div class="table-wrap"><table><thead><tr><th>البند</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>{% for l in i['lines'] %}<tr><td>{{ l.description }}</td><td>{{ l.quantity }}</td><td>{{ "%.2f"|format(l.unit_price) }}</td><td>{{ "%.2f"|format(l.total) }}</td></tr>{% endfor %}</tbody></table></div>
+  <p class="muted">المدفوع: {{ "%.2f"|format(i.paid) }} من {{ "%.2f"|format(i.total) }}</p>
+  {% for pay in payments.get(i.id, []) %}<p class="muted">دفعة {{ "%.2f"|format(pay.amount) }} — {{ pay.at[:16].replace('T',' ') }} ({{ 'إلكتروني' if pay.method == 'online' else pay.method }})</p>{% endfor %}
+  {% if pay_mode != 'off' and i.status != 'paid' and i.total - i.paid > 0 %}<form method="post" action="{{ url_for('me.invoice_pay', invoice_id=i.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button primary">ادفع {{ "%.2f"|format(i.total - i.paid) }} {{ brand.currency }} الآن</button></form>{% endif %}</details>
+{% else %}<div class="empty-state compact"><p>لا توجد فواتير.</p></div>{% endfor %}</section>
+{% endblock %}

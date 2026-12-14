@@ -1,0 +1,7 @@
+{% extends "me_base.html" %}
+{% block title %}{{ thread.subject }}{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">{{ provider.full_name if provider else 'مكتب الاستقبال' }}</p><h1>{{ thread.subject }}</h1></div><a class="text-link" href="{{ url_for('me.messages') }}">← رسائلي</a></div>
+<section class="panel"><div class="chat">{% for m in thread.messages %}<div class="bubble {{ 'mine' if m.sender_role == 'patient' else '' }}"><small>{{ m.sender_name }} · {{ m.at[:16].replace('T',' ') }}</small><p>{{ m.body }}</p></div>{% endfor %}</div>
+<form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label class="span-two">{{ 'رد' if thread.status == 'open' else 'رد (سيعيد فتح المحادثة)' }}<textarea name="body" rows="3" required maxlength="2000"></textarea></label><button class="button primary span-two">إرسال</button></form></section>
+{% endblock %}

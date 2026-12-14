@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Absher{% endblock %} | Absher</title>
+  <title>{% block title %}{{ brand.name }}{% endblock %} | {{ brand.name }}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
-<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}"></head>
+{% include "_brand_head.html" %}</head>
 <body>
 <main class="auth-shell" style="align-items:flex-start;padding:2rem 1rem">
   <div style="width:100%;max-width:980px;margin:auto">
