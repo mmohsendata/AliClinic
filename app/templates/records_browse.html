@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_rec.html" import actions with context %}
+{% block title %}{{ label }}{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('records.index') }}">كل السجلات</a> › {{ label }}{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">كل السجلات</p><h1>{{ label }} <span class="count">{{ total }}</span></h1></div></div>
+<section class="panel">
+<form class="search-form" method="get"><input type="search" name="q" value="{{ q }}" placeholder="بحث…" aria-label="بحث"><button class="button secondary">بحث</button></form>
+{% if rows %}<div class="table-wrap"><table><thead><tr><th>السجل</th>{% for f in shown %}<th>{{ labels[f] }}</th>{% endfor %}<th>إجراءات</th></tr></thead><tbody>
+{% for rec in rows %}<tr><td><b>{{ title_of(coll, rec) }}</b></td>{% for f in shown %}<td>{{ rec.get(f, '') }}</td>{% endfor %}<td>{{ actions(coll, rec) }}</td></tr>{% endfor %}
+</tbody></table></div>{% if rows|length >= 300 %}<p class="muted">يُعرض أحدث 300 سجل؛ ضيّق البحث لرؤية الباقي.</p>{% endif %}
+{% else %}<p class="muted">لا توجد سجلات.</p>{% endif %}
+</section>
+{% endblock %}

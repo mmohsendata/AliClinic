@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}تعديل {{ coll_label }}{% endblock %}
+{% block breadcrumb %}{{ coll_label }} › تعديل{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">تعديل سجل · {{ coll_label }}</p><h1>{{ title }}</h1><p class="muted">تُسجَّل كل التعديلات في سجل التدقيق. الحقول المرتبطة بسير العمل (الحالة، الاعتماد، الأرقام التسلسلية) تُغيَّر من شاشاتها الخاصة.</p></div></div>
+<section class="panel">
+<form method="post" class="form-grid" autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="next" value="{{ next_url }}">
+  {% for f in fields %}
+    {% if f.type == 'bool' %}
+      <label class="check-card"><input type="checkbox" name="f_{{ f.name }}" {% if f.value %}checked{% endif %}><span>{{ f.label }}</span></label>
+    {% elif f.choices %}
+      <label>{{ f.label }}<select name="f_{{ f.name }}">{% for c in f.choices %}<option value="{{ c }}" {% if c == f.value %}selected{% endif %}>{{ role_labels.get(c, c) if f.name == 'role' else c }}</option>{% endfor %}</select></label>
+    {% elif f.multiline %}
+      <label class="span-two">{{ f.label }}<textarea name="f_{{ f.name }}" rows="3" maxlength="4000" {% if f.required %}required{% endif %}>{{ f.value }}</textarea></label>
+    {% elif f.type == 'date' %}
+      <label>{{ f.label }}<input type="date" name="f_{{ f.name }}" value="{{ f.value }}" {% if f.required %}required{% endif %}></label>
+    {% elif f.type == 'ts' %}
+      <label>{{ f.label }}<input type="datetime-local" name="f_{{ f.name }}" value="{{ f.value }}" {% if f.required %}required{% endif %}></label>
+    {% elif f.type in ('int', 'real') %}
+      <label>{{ f.label }}<input type="number" step="{{ '1' if f.type == 'int' else 'any' }}" name="f_{{ f.name }}" value="{{ f.value }}" {% if f.required %}required{% endif %}></label>
+    {% else %}
+      <label>{{ f.label }}<input name="f_{{ f.name }}" value="{{ f.value }}" maxlength="400" {% if f.required %}required{% endif %}></label>
+    {% endif %}
+  {% endfor %}
+  {% if not fields and not children %}<p class="muted span-two">لا توجد حقول قابلة للتعديل هنا.</p>{% endif %}
+
+  {% for ch in children %}
+    <div class="span-two"><h3>{{ ch.label }}</h3>
+      <div class="table-wrap"><table><thead><tr>{% for c in ch.cols %}<th>{{ c.label }}</th>{% endfor %}<th>حذف البند</th></tr></thead><tbody>
+      {% for row in ch.rows %}<tr>
+        {% for c in ch.cols %}<td><input aria-label="{{ c.label }}" {% if c.type in ('int','real') %}type="number" step="any"{% endif %} name="c_{{ ch.name }}_{{ row.index }}_{{ c.name }}" value="{{ row.values[c.name] }}"></td>{% endfor %}
+        <td><input type="checkbox" name="c_{{ ch.name }}_{{ row.index }}__del" aria-label="حذف البند"></td></tr>{% endfor %}
+      </tbody></table></div></div>
+  {% endfor %}
+
+  <div class="span-two form-actions">
+    <button class="button primary" type="submit">حفظ التعديلات</button>
+    <a class="button secondary" href="{{ next_url or url_for('records.browse', coll=coll) if user.role == 'admin' else (next_url or url_for('main.dashboard')) }}">إلغاء</a>
+    {% if can_delete %}<a class="button danger" href="{{ url_for('records.delete', coll=coll, record_id=record.id, next=next_url) }}">🗑 حذف السجل</a>{% endif %}
+  </div>
+</form>
+</section>
+{% if readonly %}
+<section class="panel"><div class="panel-heading"><div><p class="eyebrow">للقراءة فقط</p><h2>بيانات محمية</h2></div></div>
+  <dl class="ro-list">{% for r in readonly %}<div><dt>{{ r.label }}</dt><dd>{{ r.value }}</dd></div>{% endfor %}</dl></section>
+{% endif %}
+{% endblock %}

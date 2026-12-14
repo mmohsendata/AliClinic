@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% from "_rec.html" import actions with context %}
 {% block title %}{{ invoice.number }}{% endblock %}
 {% block breadcrumb %}فاتورة{% endblock %}
 {% block content %}
-<section class="panel report-page"><div class="panel-heading"><div><p class="eyebrow">{{ org.name if org else '' }}</p><h2>فاتورة {{ invoice.number }}</h2></div><button class="button secondary" data-print>طباعة</button></div>
+<section class="panel report-page"><div class="panel-heading"><div><p class="eyebrow">{{ org.name if org else '' }}</p><h2>فاتورة {{ invoice.number }}</h2></div><button class="button secondary" data-print>طباعة</button> {{ actions('invoices', invoice, false) }}</div>
 <p>{{ invoice.created_at[:10] }} · {{ patient.name if patient else 'عميل نقدي' }}</p>
 <div class="table-wrap"><table><thead><tr><th>البند</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>{% for l in invoice['lines'] %}<tr><td>{{ l.description }}</td><td>{{ l.quantity }}</td><td>{{ "%.2f"|format(l.unit_price) }}</td><td>{{ "%.2f"|format(l.total) }}</td></tr>{% endfor %}</tbody></table></div>
 <p>الخصم: {{ "%.2f"|format(invoice.discount) }} · <b>الإجمالي: {{ "%.2f"|format(invoice.total) }}</b> · المدفوع: {{ "%.2f"|format(invoice.paid) }}</p>

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_rec.html" import actions with context %}
 {% block title %}التكاملات{% endblock %}
 {% block breadcrumb %}التكاملات والـ API{% endblock %}
 {% block content %}
@@ -10,7 +11,7 @@
     <label class="span-two">الاسم (الجهة)<input name="name" required maxlength="80"></label>
     <fieldset class="span-two"><legend>الصلاحيات</legend>{% for s in scopes %}<label><input type="checkbox" name="scopes" value="{{ s }}"> {{ s }}</label> {% endfor %}</fieldset>
     <button class="button primary span-two">إنشاء المفتاح</button></form>
-  <div class="record-list">{% for t in tokens %}<article class="record-row"><div class="record-main"><b>{{ t.name }}</b><small>{{ t.prefix }}… · {{ t.scopes|join(', ') }} · {{ 'نشط' if t.active else 'ملغي' }}</small></div>
+  <div class="record-list">{% for t in tokens %}<article class="record-row"><div class="record-main"><b>{{ t.name }}</b><small>{{ t.prefix }}… · {{ t.scopes|join(', ') }} · {{ 'نشط' if t.active else 'ملغي' }}</small></div>{{ actions('api_tokens', t) }}
   {% if t.active %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="revoke"><input type="hidden" name="id" value="{{ t.id }}"><button class="button secondary">إلغاء</button></form>{% endif %}</article>{% endfor %}</div></section>
 <section class="panel"><div class="panel-heading"><div><p class="eyebrow">Webhooks</p><h2>إرسال الأحداث</h2></div></div>
   <form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="webhook">
@@ -18,5 +19,5 @@
     <fieldset class="span-two"><legend>الأحداث</legend>{% for e in events %}<label><input type="checkbox" name="events" value="{{ e }}"> {{ e }}</label> {% endfor %}</fieldset>
     <button class="button primary span-two">إضافة</button></form>
   <p class="muted">الطابور: بانتظار {{ queue.pending }} · أُرسل {{ queue.delivered }} · فشل {{ queue.failed }}. التسليم: <code>flask --app run.py data deliver-webhooks</code></p>
-  <div class="record-list">{% for s in subs %}<article class="record-row"><div class="record-main"><b>{{ s.url }}</b><small>{{ s.events|join(', ') }} · سر التوقيع: <code>{{ s.secret }}</code></small></div></article>{% endfor %}</div></section></div>
+  <div class="record-list">{% for s in subs %}<article class="record-row"><div class="record-main"><b>{{ s.url }}</b><small>{{ s.events|join(', ') }} · سر التوقيع: <code>{{ s.secret }}</code></small></div>{{ actions('webhook_subscriptions', s) }}</article>{% endfor %}</div></section></div>
 {% endblock %}

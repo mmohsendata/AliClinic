@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_rec.html" import actions with context %}
 {% block title %}الأدوية{% endblock %}
 {% block breadcrumb %}الأدوية{% endblock %}
 {% block content %}
@@ -14,5 +15,5 @@
 <button class="button primary span-two">حفظ</button></form></section>{% endif %}
 <section class="panel"><div class="panel-heading"><h2>الأصناف <span class="count">{{ rows|length }}</span></h2></div>
 <form method="get" class="search-form"><input name="q" value="{{ request.args.get('q','') }}" placeholder="بحث بالاسم أو الباركود"><button class="button secondary">بحث</button></form>
-<div class="table-wrap"><table><thead><tr><th>الصنف</th><th>الرصيد</th><th>السعر</th><th></th></tr></thead><tbody>{% for r in rows %}<tr><td><b>{{ r.drug.generic_name }}</b> {{ r.drug.strength }}<br><small>{{ r.drug.brand_name }} · {{ r.drug.sku }}</small></td><td>{{ r.on_hand }}</td><td>{{ "%.2f"|format(r.drug.price) }}</td><td>{% if r.drug.controlled %}<span class="badge">مراقب</span>{% elif r.drug.requires_prescription %}<span class="badge">وصفة</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div></section></div>
+<div class="table-wrap"><table><thead><tr><th>الصنف</th><th>الرصيد</th><th>السعر</th><th></th><th>إجراءات</th></tr></thead><tbody>{% for r in rows %}<tr><td><b>{{ r.drug.generic_name }}</b> {{ r.drug.strength }}<br><small>{{ r.drug.brand_name }} · {{ r.drug.sku }}</small></td><td>{{ r.on_hand }}</td><td>{{ "%.2f"|format(r.drug.price) }}</td><td>{% if r.drug.controlled %}<span class="badge">مراقب</span>{% elif r.drug.requires_prescription %}<span class="badge">وصفة</span>{% endif %}</td><td>{{ actions('drugs', r.drug) }}</td></tr>{% endfor %}</tbody></table></div></section></div>
 {% endblock %}

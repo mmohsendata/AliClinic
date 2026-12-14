@@ -1,7 +1,7 @@
 """Pharmacy module: catalog, batch stock, prescriptions queue, point of sale."""
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
-from app.core.access import current_user, permission_required, store
+from app.core.access import current_user, has_permission, permission_required, store
 from app.core.common import ServiceError
 from app.services import pharmacy as svc
 
@@ -38,6 +38,28 @@ def drugs():
     rows = [{"drug": d, "on_hand": svc.stock_on_hand(data, d["id"])} for d in data["drugs"]
             if not q or q in (d["generic_name"] + d["brand_name"] + d["sku"] + d["barcode"]).casefold()]
     return render_template("pharmacy_drugs.html", rows=rows)
+
+
+@pharmacy.route("/suppliers", methods=["GET", "POST"])
+@permission_required("pharmacy.catalog", "pharmacy.stock", module=M)
+def suppliers():
+    if request.method == "POST":
+        if not has_permission(current_user(), "pharmacy.catalog"):
+            flash("ليس لديك صلاحية لإضافة موردين.", "error")
+            return redirect(url_for("pharmacy.suppliers"))
+        try:
+            svc.create_supplier(store(), request.form, current_user())
+            flash("تمت إضافة المورد.", "success")
+            return redirect(url_for("pharmacy.suppliers"))
+        except ServiceError as exc:
+            _err(exc)
+    data = store().read()
+    counts = {}
+    for b in data["drug_batches"]:
+        counts[b["supplier_id"]] = counts.get(b["supplier_id"], 0) + 1
+    return render_template("pharmacy_suppliers.html", suppliers=data["suppliers"], counts=counts,
+                           orders={s["id"]: sum(1 for o in data["purchase_orders"] if o["supplier_id"] == s["id"])
+                                   for s in data["suppliers"]})
 
 
 @pharmacy.route("/stock", methods=["GET", "POST"])

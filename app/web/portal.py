@@ -12,6 +12,7 @@ from app.core.sqlexport import check_integrity
 from app.services import accounts, appointments, billing, integrations, medical
 from app.services.appointments import KINDS as APPT_KINDS
 from app.services.lab import create_patient
+from app.web.reportview import render_report
 
 
 def safe_local_redirect(target, fallback):
@@ -470,10 +471,7 @@ def shared_report(token, slug=None):
             return render_template("shared_report_gate.html"), 403
         data = store().read()
         order = next(o for o in data["orders"] if o["id"] == order_id)
-        built = build_report(data, order)
-        return render_template("report.html", order=order, patient=built["patient"], report_rows=built["rows"],
-                               report_sources=built["sources"], has_draft_references=built["has_draft_references"],
-                               has_critical=built["has_critical"])
+        return render_report(data, order)
     return render_template("shared_report_gate.html")
 
 

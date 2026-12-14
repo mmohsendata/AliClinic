@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_rec.html" import actions with context %}
 {% block title %}المبيعات{% endblock %}
 {% block breadcrumb %}المبيعات والمرتجعات{% endblock %}
 {% block content %}
@@ -7,5 +8,5 @@
 <form method="post" action="{{ url_for('pharmacy.sale_return', sale_id=s.id) }}" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 {% for l in s['lines'] %}<label>{{ l.drug_name }} (مباع {{ l.quantity }}، مُرتجع {{ returned.get((s.id, l.drug_id), 0) }})<input name="qty_{{ loop.index0 }}" type="number" step="0.001" min="0"></label>{% endfor %}
 <label class="span-two">السبب *<input name="reason" required></label><label class="span-two"><input type="checkbox" name="restock" value="yes"> إعادة للمخزون (عبوة مغلقة وسليمة ومسموح بها محلياً)</label>
-<button class="button secondary span-two">تنفيذ المرتجع</button></form></details>{% else %}<p class="muted">لا توجد مبيعات.</p>{% endfor %}</section>
+<button class="button secondary span-two">تنفيذ المرتجع</button></form><p>{{ actions('sales', s) }}</p></details>{% else %}<p class="muted">لا توجد مبيعات.</p>{% endfor %}</section>
 {% endblock %}

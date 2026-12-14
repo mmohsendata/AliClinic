@@ -1,0 +1,10 @@
+{# Edit / delete buttons for one record. Renders nothing when the user has no right to either. #}
+{% macro actions(coll, record, tiny=true) -%}
+{%- set ce = rec_can(coll, 'edit', record) -%}{%- set cd = rec_can(coll, 'delete', record) -%}
+{%- if ce or cd -%}
+<span class="rec-actions">
+{%- if ce %}<a class="button secondary{% if tiny %} tiny{% endif %}" href="{{ url_for('records.edit', coll=coll, record_id=record.id, next=request.full_path.rstrip('?')) }}" title="تعديل" aria-label="تعديل">✎ تعديل</a>{% endif -%}
+{%- if cd %}<a class="button danger{% if tiny %} tiny{% endif %}" href="{{ url_for('records.delete', coll=coll, record_id=record.id, next=request.full_path.rstrip('?')) }}" title="حذف" aria-label="حذف">🗑 حذف</a>{% endif -%}
+</span>
+{%- endif -%}
+{%- endmacro %}

@@ -634,8 +634,11 @@ def build_report(data, order):
         else:
             rows.append({"test_name": item["name"], "component_name": "", "value": (result or {}).get("value", "—"),
                          "unit": "", "reference_range": "", "reference_verified": False, "flag": ""})
+    flags = [r["flag"] for r in rows if r["flag"]]
+    summary = {"total": len(rows), "evaluated": len(flags), "normal": flags.count("N"),
+               "abnormal": sum(1 for f in flags if f in ("H", "L")), "critical": sum(1 for f in flags if f in ("HH", "LL"))}
     return {
-        "patient": patient, "rows": rows, "sources": sources,
+        "patient": patient, "rows": rows, "sources": sources, "summary": summary,
         "has_draft_references": any(not i.get("reference_verified") for i in order["test_items"]),
         "has_critical": any(r["flag"] in {"LL", "HH"} for r in rows),
     }

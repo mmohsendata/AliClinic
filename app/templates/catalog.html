@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_rec.html" import actions with context %}
 {% block title %}كتالوج التحاليل{% endblock %}
 {% block breadcrumb %}كتالوج التحاليل{% endblock %}
 {% block content %}
@@ -51,7 +52,7 @@
   </section>
   {% endif %}
   <section class="panel"><div class="panel-heading"><div><p class="eyebrow">الخدمات المتاحة</p><h2>التحاليل <span class="count">{{ tests|length }}</span></h2></div></div>
-    {% if tests %}<div class="filter-bar"><input type="search" data-filter="#testsTbl" placeholder="ابحث في كتالوج التحاليل بالاسم أو الرمز…" aria-label="ابحث في كتالوج التحاليل بالاسم أو الرمز…"><span class="filter-count" aria-live="polite"></span></div><div class="table-wrap"><table id="testsTbl"><thead><tr><th>الرمز</th><th>التحليل / القالب</th><th>العينة</th><th>السعر</th></tr></thead><tbody>{% for test in tests %}<tr>
+    {% if tests %}<div class="filter-bar"><input type="search" data-filter="#testsTbl" placeholder="ابحث في كتالوج التحاليل بالاسم أو الرمز…" aria-label="ابحث في كتالوج التحاليل بالاسم أو الرمز…"><span class="filter-count" aria-live="polite"></span></div><div class="table-wrap"><table id="testsTbl"><thead><tr><th>الرمز</th><th>التحليل / القالب</th><th>العينة</th><th>السعر</th><th>إجراءات</th></tr></thead><tbody>{% for test in tests %}<tr>
       <td class="code">{{ test.code }}</td>
       <td><b>{{ test.name }}</b>{% if test.is_demo %}<span class="badge demo-badge">تجريبي</span>{% endif %}{% if test.english_name %}<small class="block muted">{{ test.english_name }}</small>{% endif %}
         {% if test.result_template %}<small class="block muted">{{ test.result_template|length }} حقول نتائج · {% if test.template_approved or test.reference_verified %}<span class="badge badge-green">القالب معتمد</span>{% else %}<span class="badge template-draft">بانتظار مراجعة القالب</span>{% endif %} {% if not test.reference_verified %}<span class="badge template-draft">النطاقات غير معتمدة</span>{% endif %}</small>{% endif %}
@@ -76,7 +77,7 @@
             <button class="button tiny primary" type="submit">حفظ القالب</button>
           </form>
         </details>{% endif %}
-      </td><td>{{ test.sample_type or "—" }}</td><td>{{ "%.2f"|format(test.price) }} ج.م</td></tr>{% endfor %}</tbody></table></div>
+      </td><td>{{ test.sample_type or "—" }}</td><td>{{ "%.2f"|format(test.price) }} ج.م</td><td>{{ actions('tests', test) }}</td></tr>{% endfor %}</tbody></table></div>
     {% else %}<div class="empty-state compact"><div class="empty-icon">⌕</div><h3>الكتالوج فارغ</h3><p>أضف التحاليل وأسعارها للبدء في تسجيل الطلبات.</p></div>{% endif %}
   </section>
 </div>

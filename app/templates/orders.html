@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_rec.html" import actions with context %}
 {% block title %}طلبات المختبر{% endblock %}
 {% block breadcrumb %}طلبات المختبر{% endblock %}
 {% block content %}
@@ -17,7 +18,7 @@
   <div class="order-list">{% for order in orders %}
   <article class="order-card">
     <div class="order-top"><div><span class="code">{{ order.number }}</span>{% if order.is_demo %}<span class="badge demo-badge">تجريبي</span>{% endif %}<h3>{{ order.patient_name }}</h3><small>{{ order.created_at[:16].replace('T',' ') }} UTC</small></div><span class="badge {% if order.status == 'معتمد' %}badge-green{% endif %}">{{ order.status }}</span></div>
-    <div class="order-meta"><span>التحاليل: {{ order.test_items|length }}</span><span>الإجمالي: {{ "%.2f"|format(order.total) }} ج.م</span></div>
+    <div class="order-meta"><span>التحاليل: {{ order.test_items|length }}</span><span>الإجمالي: {{ "%.2f"|format(order.total) }} ج.م</span>{{ actions('orders', order) }}</div>
     <div class="order-tests">{% for item in order.test_items %}
       {% set sample = samples|selectattr('order_id','equalto',order.id)|selectattr('test_id','equalto',item.test_id)|first %}
       {% set result = results|selectattr('order_id','equalto',order.id)|selectattr('test_id','equalto',item.test_id)|first %}

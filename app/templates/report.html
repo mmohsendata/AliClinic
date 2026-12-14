@@ -1,29 +1,82 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>تقرير {{ order.number }}</title><link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}"><link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>تقرير {{ order.number }}</title><link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}"><link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}"></head>
 <body class="report-page">
-  <main class="report-sheet">
-    <header class="report-header"><div class="brand"><span class="brand-mark">A</span><span><b>Absher</b><small>{{ org.name if org else 'المختبر' }}</small></span></div><div class="report-label">تقرير نتائج مختبرية</div></header>
-    <h1>تقرير نتائج التحاليل</h1>
-    <div class="report-details">
-      <div><span>المريض</span><b>{{ order.patient_name }}</b></div>
-      <div><span>رقم الطلب</span><b dir="ltr">{{ order.number }}</b></div>
+  {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="report-flash no-print">{% for category, message in messages %}<div class="flash flash-{{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}{% endwith %}
+  <main class="report-sheet rpt">
+    <header class="rpt-head">
+      <div class="rpt-brand"><span class="brand-mark">A</span><div><b>{{ org.name if org else 'المختبر' }}</b><small>تقرير نتائج مختبرية</small></div></div>
+      <div class="rpt-id"><span>رقم الطلب</span><b dir="ltr">{{ order.number }}</b><span class="rpt-status">✓ معتمد</span></div>
+    </header>
+
+    <section class="rpt-patient" aria-label="بيانات المريض">
+      <div class="wide"><span>المريض</span><b>{{ order.patient_name }}</b></div>
       {% if patient and patient.medical_record_number %}<div><span>رقم الملف</span><b dir="ltr">{{ patient.medical_record_number }}</b></div>{% endif %}
+      {% if patient and patient.gender %}<div><span>الجنس</span><b>{{ patient.gender }}</b></div>{% endif %}
       {% if patient and patient.date_of_birth %}<div><span>تاريخ الميلاد</span><b dir="ltr">{{ patient.date_of_birth }}</b></div>{% endif %}
       <div><span>تاريخ الطلب</span><b dir="ltr">{{ order.created_at[:10] }}</b></div>
-      <div><span>حالة التقرير</span><b>معتمد</b></div>
-    </div>
-    <div class="table-wrap"><table><thead><tr><th>التحليل</th><th>القياس</th><th>النتيجة</th><th>الدلالة</th><th>الوحدة</th><th>النطاق / القيم التفسيرية</th><th>حالة المرجع</th></tr></thead><tbody>
-      {% for row in report_rows %}
-        <tr><td>{{ row.test_name }}</td><td>{{ row.component_name or "—" }}</td><td><b>{{ row.value }}</b></td><td>{% if row.flag in ['H','HH'] %}<b class="flag-high">↑ {{ 'مرتفع جداً' if row.flag == 'HH' else 'مرتفع' }}</b>{% elif row.flag in ['L','LL'] %}<b class="flag-low">↓ {{ 'منخفض جداً' if row.flag == 'LL' else 'منخفض' }}</b>{% elif row.flag == 'N' %}طبيعي{% else %}—{% endif %}</td><td>{{ row.unit or "—" }}</td><td>{{ row.reference_range or "غير مضبوط" }}</td><td>{% if row.reference_verified %}متحقق محلياً{% else %}مرجع غير معتمد محلياً{% endif %}</td></tr>
-      {% endfor %}
+      <div><span>تاريخ الاعتماد</span><b dir="ltr">{{ order.approved_at[:10] if order.approved_at else '—' }}</b></div>
+    </section>
+
+    {% if summary.evaluated %}
+    <section class="rpt-summary" aria-label="ملخص النتائج">
+      <div><b>{{ summary.total }}</b><span>إجمالي القياسات</span></div>
+      <div class="ok"><b>{{ summary.normal }}</b><span>ضمن الطبيعي</span></div>
+      <div class="warn"><b>{{ summary.abnormal }}</b><span>خارج النطاق</span></div>
+      <div class="crit"><b>{{ summary.critical }}</b><span>قيم حرجة</span></div>
+    </section>
+    {% endif %}
+    {% if has_critical %}<p class="rpt-alert crit">⚠ توجد قيم حرجة في هذا التقرير؛ يجب إبلاغ الطبيب المعالج فوراً.</p>{% endif %}
+
+    <div class="table-wrap"><table class="rpt-table"><thead><tr><th>التحليل / القياس</th><th>النتيجة</th><th>الدلالة</th><th>الوحدة</th><th>النطاق المرجعي</th></tr></thead><tbody>
+    {% for row in report_rows %}
+      {% if loop.first or row.test_name != report_rows[loop.index0 - 1].test_name %}<tr class="rpt-group"><th colspan="5">{{ row.test_name }}{% if not row.reference_verified and row.component_name %} <small class="rpt-unverified" title="مرجع غير معتمد محلياً">† مرجع غير معتمد</small>{% endif %}</th></tr>{% endif %}
+      <tr class="{% if row.flag in ['HH','LL'] %}is-crit{% elif row.flag in ['H','L'] %}is-abn{% endif %}">
+        <td>{{ row.component_name or row.test_name }}</td>
+        <td class="rpt-val"><b>{{ row.value }}</b></td>
+        <td>{% if row.flag == 'HH' %}<span class="pill crit">↑↑ مرتفع جداً</span>{% elif row.flag == 'H' %}<span class="pill high">↑ مرتفع</span>{% elif row.flag == 'LL' %}<span class="pill crit">↓↓ منخفض جداً</span>{% elif row.flag == 'L' %}<span class="pill low">↓ منخفض</span>{% elif row.flag == 'N' %}<span class="pill ok">طبيعي</span>{% else %}<span class="rpt-na">—</span>{% endif %}</td>
+        <td dir="ltr" class="rpt-unit">{{ row.unit or "—" }}</td>
+        <td dir="auto" class="rpt-range">{{ row.reference_range or "غير مضبوط" }}</td>
+      </tr>
+    {% endfor %}
     </tbody></table></div>
-    {% if has_critical %}<p class="report-warning">⚠ توجد قيم حرجة في هذا التقرير؛ يجب إبلاغ الطبيب المعالج فوراً.</p>{% endif %}
-    {% if order.is_demo %}<p class="report-warning">هذا تقرير تجريبي ببيانات غير حقيقية، وغير صالح للتشخيص أو للاستخدام السريري.</p>{% endif %}
-    {% if has_draft_references %}<p class="report-warning">لا توجد بيانات مرجعية معتمدة محلياً لبعض نتائج هذا التقرير. يجب على المختبر تحديد الوحدات والنطاقات المناسبة لطريقة القياس والسكان المحليين قبل أي استخدام سريري.</p>{% endif %}
+
+    {% if comment_visible %}
+    <section class="rpt-comment" aria-label="تعليق">
+      <h2>تعليق على النتائج</h2>
+      <p>{{ comment }}</p>
+      {% if comment_source == 'auto' %}<small>تعليق مُولَّد آلياً من النتائج والنطاقات المرجعية وليس تشخيصاً طبياً.</small>{% endif %}
+    </section>
+    {% endif %}
+
+    {% if order.is_demo %}<p class="rpt-alert">هذا تقرير تجريبي ببيانات غير حقيقية، وغير صالح للتشخيص أو للاستخدام السريري.</p>{% endif %}
+    {% if has_draft_references %}<p class="rpt-alert">† لا توجد بيانات مرجعية معتمدة محلياً لبعض نتائج هذا التقرير. يجب على المختبر تحديد الوحدات والنطاقات المناسبة لطريقة القياس والسكان المحليين قبل أي استخدام سريري.</p>{% endif %}
     {% if report_sources %}<section class="report-sources"><b>مصادر معلومات القوالب</b><ul>{% for source in report_sources %}<li>{{ source.name }} — <a href="{{ source.url }}" dir="ltr">{{ source.url }}</a></li>{% endfor %}</ul></section>{% endif %}
-    <footer class="report-footer"><span>تم إنشاء التقرير من النظام — {{ order.approved_at[:10] }}</span><span>رقم الإصدار: 2</span></footer>
-    <button class="button primary no-print" data-print>طباعة التقرير</button>
+
+    <footer class="rpt-foot">
+      <div class="rpt-sign"><span>اعتمد النتائج</span><b>{{ approver or '—' }}</b></div>
+      <div class="rpt-sign"><span>التوقيع / الختم</span><i></i></div>
+      <p>صدر عن النظام بتاريخ {{ order.approved_at[:10] if order.approved_at else '' }} · النتائج تخص العينة المفحوصة وقت أخذها.</p>
+    </footer>
   </main>
+
+  {% if can_edit %}
+  <section class="rpt-editor no-print" aria-label="مراجعة التعليق">
+    <div class="rpt-editor-head"><h2>تعليق التقرير <span class="badge {% if comment_visible %}badge-green{% endif %}">{{ 'ظاهر في التقرير' if comment_visible else 'مخفي عن التقرير' }}</span></h2>
+      <p class="muted">يُولَّد التعليق تلقائياً من النتائج. عدّله بحسب مراجعتك، أو أخفِه ليُحذف من الطباعة والرابط المشترك.</p></div>
+    <form method="post" action="{{ url_for('main.report_comment_update', order_id=order.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <textarea name="comment" rows="6" maxlength="2000" aria-label="نص التعليق" placeholder="لا يوجد تعليق">{{ comment }}</textarea>
+      <label class="check-card"><input type="checkbox" name="visible" value="yes" {% if comment_visible or not comment %}checked{% endif %}><span>إظهار التعليق في التقرير المطبوع والمشارك</span></label>
+      <div class="form-actions">
+        <button class="button primary" name="action" value="save">حفظ التعليق</button>
+        <button class="button secondary" name="action" value="regenerate" data-confirm="سيُستبدل النص الحالي بتعليق جديد مولَّد من النتائج. متابعة؟">↻ إعادة التوليد من النتائج</button>
+        {% if comment_visible %}<button class="button secondary" name="action" value="hide">إخفاء التعليق</button>{% elif comment %}<button class="button secondary" name="action" value="show">إظهار التعليق</button>{% endif %}
+      </div>
+    </form>
+  </section>
+  {% endif %}
+  <div class="rpt-actions no-print"><button class="button primary" data-print>🖨 طباعة التقرير</button>{% if can_edit %}<a class="button secondary" href="{{ url_for('main.orders') }}">العودة للطلبات</a>{% endif %}</div>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </body>
 </html>

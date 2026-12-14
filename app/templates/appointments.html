@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_rec.html" import actions with context %}
 {% block title %}المواعيد{% endblock %}
 {% block breadcrumb %}المواعيد{% endblock %}
 {% block content %}
@@ -17,6 +18,6 @@
 <section class="panel"><div class="panel-heading"><div><p class="eyebrow">اليوم</p><h2>الجدول <span class="count">{{ rows|length }}</span></h2></div></div>
   {% if rows %}<div class="record-list">{% for a in rows %}<article class="record-row"><div class="record-main"><b>{{ a.start_at[11:] }} — {{ patients[a.patient_id].name }}</b><small>{{ kinds[a.kind] }}{% if a.provider_id %} · {{ providers[a.provider_id].full_name }}{% endif %}{% if a.reason %} · {{ a.reason }}{% endif %}</small></div>
     <span class="badge">{{ {'requested':'بانتظار التأكيد','confirmed':'مؤكد','checked_in':'حضر','completed':'اكتمل','cancelled':'ملغي','no_show':'لم يحضر'}[a.status] }}</span>
-    {% if a.status in ['requested','confirmed','checked_in'] %}<form method="post" action="{{ url_for('portal.appointment_status', appointment_id=a.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><select name="status"><option value="confirmed">تأكيد</option><option value="checked_in">وصل</option><option value="completed">اكتمل</option><option value="no_show">لم يحضر</option><option value="cancelled">إلغاء</option></select><input name="reason" placeholder="سبب الإلغاء"><button class="button secondary" type="submit">تحديث</button></form>{% endif %}</article>{% endfor %}</div>
+    {% if a.status in ['requested','confirmed','checked_in'] %}<form method="post" action="{{ url_for('portal.appointment_status', appointment_id=a.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><select name="status"><option value="confirmed">تأكيد</option><option value="checked_in">وصل</option><option value="completed">اكتمل</option><option value="no_show">لم يحضر</option><option value="cancelled">إلغاء</option></select><input name="reason" placeholder="سبب الإلغاء"><button class="button secondary" type="submit">تحديث</button></form>{% endif %}{{ actions('appointments', a) }}</article>{% endfor %}</div>
   {% else %}<div class="empty-state compact"><h3>لا توجد مواعيد</h3></div>{% endif %}</section></div>
 {% endblock %}

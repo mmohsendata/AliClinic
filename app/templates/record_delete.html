@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}حذف {{ coll_label }}{% endblock %}
+{% block breadcrumb %}{{ coll_label }} › حذف{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">تأكيد الحذف · {{ coll_label }}</p><h1>حذف «{{ title }}»</h1></div></div>
+<section class="panel">
+  <p>هذا الإجراء <b>لا يمكن التراجع عنه</b> إلا من نسخة احتياطية. سيُسجَّل في سجل التدقيق.</p>
+  {% if sensitive %}<div class="notice">حذف السجلات المالية أو المخزنية لا يعكس أثرها المحاسبي أو المخزني تلقائياً؛ استخدم المرتجعات أو تسوية المخزون إن كنت تريد تصحيحاً محاسبياً.</div>{% endif %}
+  {% if impact.owned %}<h3>سيُحذف معه</h3><ul>{% for n, c in impact.owned.items() %}<li>{{ n }}: {{ c }}</li>{% endfor %}</ul>{% endif %}
+  {% if impact.unlink %}<h3>سيُفصل عنه (يبقى السجل ويُمسح الربط)</h3><ul>{% for n, c in impact.unlink.items() %}<li>{{ n }}: {{ c }}</li>{% endfor %}</ul>{% endif %}
+  {% if impact.embedded %}<h3>مراجع داخل سجلات أخرى (تبقى الأسماء، ويُمسح الربط)</h3><ul>{% for n, c in impact.embedded.items() %}<li>{{ n }}: {{ c }}</li>{% endfor %}</ul>{% endif %}
+  {% if impact.blocking %}<div class="alert-list"><div class="alert-item red"><b>يعتمد عليه:</b> {% for n, c in impact.blocking.items() %}{{ n }} ({{ c }}){% if not loop.last %}، {% endif %}{% endfor %}.
+    {% if is_admin %}يمكنك حذفها معه، أو حذفها أولاً يدوياً.{% else %}احذف هذه السجلات أولاً.{% endif %}</div></div>{% endif %}
+  <form method="post" class="form-actions">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ next_url }}">
+    {% if impact.blocking and is_admin %}<label class="check-card"><input type="checkbox" name="force" value="yes"><span>حذف السجلات المرتبطة أيضاً ({% for n, c in impact.blocking.items() %}{{ n }} {{ c }}{% if not loop.last %}، {% endif %}{% endfor %})</span></label>{% endif %}
+    {% if not impact.blocking or is_admin %}<button class="button danger" type="submit">نعم، احذف نهائياً</button>{% endif %}
+    <a class="button secondary" href="{{ next_url or url_for('main.dashboard') }}">تراجع</a>
+  </form>
+</section>
+{% endblock %}

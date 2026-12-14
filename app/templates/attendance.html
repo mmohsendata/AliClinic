@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_rec.html" import actions with context %}
 {% block title %}الحضور والرواتب{% endblock %}
 {% block breadcrumb %}الحضور والرواتب{% endblock %}
 {% block content %}
@@ -39,7 +40,7 @@
   <div class="panel-heading"><div><p class="eyebrow">الموظفون المفعّلون</p><h2>ملفات الحضور <span class="count">{{ profiles|length }}</span></h2></div></div>
   {% if profiles %}
   <div class="table-wrap"><table><thead><tr><th>المستخدم</th><th>الأجر / ساعة</th><th>أيام الدوام</th><th>الورديات / أسبوع</th><th>ساعات الوردية</th><th>الفترة الحالية</th><th>معلومات إضافية</th><th>الإجراء</th></tr></thead><tbody>
-    {% for employee in profiles %}<tr><td><b>{{ employee.username }}</b>{% if not employee.enabled %}<small class="block muted">التتبع متوقف</small>{% endif %}</td><td>{{ "%.2f"|format(employee.hourly_rate) }} ج.م</td><td>{% if employee.schedule %}{% for day in employee.schedule.weekdays %}{{ weekdays[day] }}{% if not loop.last %}، {% endif %}{% endfor %}{% else %}—{% endif %}</td><td>{{ employee.schedule.weekdays|length if employee.schedule else "—" }}</td><td>{% if employee.schedule %}{{ employee.schedule.hours_per_shift }} ساعة · {{ employee.schedule.shift_start }}–{{ employee.schedule.shift_end }}{% else %}—{% endif %}</td><td>{% if employee.schedule %}{{ employee.schedule.start_date }} — {{ employee.schedule.end_date or "مستمر" }}{% else %}—{% endif %}</td><td>{{ employee.extra_info or "—" }}</td><td>{% if employee.enabled %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="disable_employee"><input type="hidden" name="user_id" value="{{ employee.user_id }}"><button class="button tiny secondary" type="submit">إيقاف التتبع</button></form>{% endif %}</td></tr>{% endfor %}
+    {% for employee in profiles %}<tr><td><b>{{ employee.username }}</b>{% if not employee.enabled %}<small class="block muted">التتبع متوقف</small>{% endif %}</td><td>{{ "%.2f"|format(employee.hourly_rate) }} ج.م</td><td>{% if employee.schedule %}{% for day in employee.schedule.weekdays %}{{ weekdays[day] }}{% if not loop.last %}، {% endif %}{% endfor %}{% else %}—{% endif %}</td><td>{{ employee.schedule.weekdays|length if employee.schedule else "—" }}</td><td>{% if employee.schedule %}{{ employee.schedule.hours_per_shift }} ساعة · {{ employee.schedule.shift_start }}–{{ employee.schedule.shift_end }}{% else %}—{% endif %}</td><td>{% if employee.schedule %}{{ employee.schedule.start_date }} — {{ employee.schedule.end_date or "مستمر" }}{% else %}—{% endif %}</td><td>{{ employee.extra_info or "—" }}</td><td>{% if employee.enabled %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="disable_employee"><input type="hidden" name="user_id" value="{{ employee.user_id }}"><button class="button tiny secondary" type="submit">إيقاف التتبع</button></form>{% endif %}{{ actions('attendance_profiles', employee) }}{% if employee.schedule %}{{ actions('attendance_schedules', employee.schedule) }}{% endif %}</td></tr>{% endfor %}
   </tbody></table></div>
   {% else %}<div class="empty-state compact"><p>لم يتم تفعيل أي ملف حضور بعد.</p></div>{% endif %}
 </section>
@@ -61,8 +62,8 @@
 <section class="panel attendance-sessions-panel">
   <div class="panel-heading"><div><p class="eyebrow">تفاصيل الجلسات · {{ "%02d"|format(month) }}/{{ year }}</p><h2>سجل الدخول والخروج</h2></div></div>
   {% if monthly_sessions %}
-  <div class="table-wrap"><table><thead><tr><th>الموظف</th><th>تاريخ الوردية</th><th>الدخول</th><th>الخروج</th><th>سبب الإغلاق</th><th>التأخير</th><th>أجر الساعة</th></tr></thead><tbody>
-    {% for record in monthly_sessions %}<tr><td>{{ record.username }}</td><td>{{ record.shift_date or "خارج الجدول" }}</td><td>{{ record.started_at[:16].replace('T',' ') }}</td><td>{{ record.ended_at[:16].replace('T',' ') if record.ended_at else "جلسة نشطة" }}</td><td>{{ "خمول" if record.close_reason == "idle" else "تسجيل خروج" if record.close_reason == "logout" else "نشطة" if record.active else "أخرى" }}</td><td>{{ record.late_minutes }} دقيقة</td><td>{{ "%.2f"|format(record.hourly_rate) }} ج.م</td></tr>{% endfor %}
+  <div class="table-wrap"><table><thead><tr><th>الموظف</th><th>تاريخ الوردية</th><th>الدخول</th><th>الخروج</th><th>سبب الإغلاق</th><th>التأخير</th><th>أجر الساعة</th><th>إجراءات</th></tr></thead><tbody>
+    {% for record in monthly_sessions %}<tr><td>{{ record.username }}</td><td>{{ record.shift_date or "خارج الجدول" }}</td><td>{{ record.started_at[:16].replace('T',' ') }}</td><td>{{ record.ended_at[:16].replace('T',' ') if record.ended_at else "جلسة نشطة" }}</td><td>{{ "خمول" if record.close_reason == "idle" else "تسجيل خروج" if record.close_reason == "logout" else "نشطة" if record.active else "أخرى" }}</td><td>{{ record.late_minutes }} دقيقة</td><td>{{ "%.2f"|format(record.hourly_rate) }} ج.م</td><td>{{ actions('attendance_sessions', record) }}</td></tr>{% endfor %}
   </tbody></table></div>
   {% else %}<div class="empty-state compact"><p>لا توجد جلسات مسجلة في هذه الفترة.</p></div>{% endif %}
 </section>
@@ -71,7 +72,7 @@
   <div class="panel-heading"><div><p class="eyebrow">مراجعة الطلبات</p><h2>الأعذار المعلقة <span class="count">{{ pending_excuses|length }}</span></h2></div></div>
   {% if pending_excuses %}
   <div class="table-wrap"><table><thead><tr><th>الموظف</th><th>تاريخ الوردية</th><th>السبب</th><th>الإجراء</th></tr></thead><tbody>
-    {% for excuse in pending_excuses %}<tr><td>{{ excuse.username }}</td><td>{{ excuse.shift_date }}</td><td>{{ excuse.reason }}</td><td><form method="post" class="excuse-review-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="excuse_id" value="{{ excuse.id }}"><input name="review_note" maxlength="500" placeholder="ملاحظة (اختيارية)"><button class="button tiny primary" name="action" value="approve_excuse" type="submit">اعتماد</button><button class="button tiny secondary" name="action" value="reject_excuse" type="submit">رفض</button></form></td></tr>{% endfor %}
+    {% for excuse in pending_excuses %}<tr><td>{{ excuse.username }}</td><td>{{ excuse.shift_date }}</td><td>{{ excuse.reason }}</td><td><form method="post" class="excuse-review-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="excuse_id" value="{{ excuse.id }}"><input name="review_note" maxlength="500" placeholder="ملاحظة (اختيارية)"><button class="button tiny primary" name="action" value="approve_excuse" type="submit">اعتماد</button><button class="button tiny secondary" name="action" value="reject_excuse" type="submit">رفض</button></form> {{ actions('attendance_excuses', excuse) }}</td></tr>{% endfor %}
   </tbody></table></div>
   {% else %}<div class="empty-state compact"><p>لا توجد أعذار بانتظار المراجعة.</p></div>{% endif %}
 </section>

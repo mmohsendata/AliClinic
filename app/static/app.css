@@ -113,3 +113,49 @@ code{direction:ltr;unicode-bidi:isolate;font-size:.9em;background:#f1f6f6;paddin
 .search-form,.inline-form{flex-wrap:wrap}.inline-form input[type=password],.inline-form input[type=text]{min-width:min(22rem,100%)}.panel{overflow-wrap:anywhere}code{word-break:break-all}
 .search-form input{min-width:min(220px,100%)}
 .check-card input{flex:none}
+
+/* Record actions (edit / delete) */
+.rec-actions{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}
+.rec-actions .button{white-space:nowrap}
+a.button.danger{background:#fff;color:#b42318;border:1px solid #f1b5ae}
+a.button.danger:hover{background:#fef3f2}
+.ro-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 20px;margin:0}
+.ro-list dt{font-size:13px;color:#667085}.ro-list dd{margin:2px 0 0;font-weight:600;word-break:break-word}
+.record-row .rec-actions{margin-inline-start:auto}
+
+/* ---- Lab report v2 ---- */
+.report-page{background:#eef2f2;padding:28px 14px 60px}
+.rpt{max-width:860px;min-height:0;padding:0;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 12px 40px #1f48501f}
+.rpt-head{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:24px 34px;background:linear-gradient(135deg,#0b746b,#075d57);color:#fff}
+.rpt-brand{display:flex;gap:14px;align-items:center}.rpt-brand .brand-mark{background:#ffffff26;box-shadow:none}.rpt-brand b{display:block;font-size:20px}.rpt-brand small{display:block;opacity:.85;font-size:14px}
+.rpt-id{text-align:left;display:grid;gap:3px;justify-items:start}.rpt-id span{font-size:12.5px;opacity:.85}.rpt-id b{font-size:17px;letter-spacing:.3px}
+.rpt-status{margin-top:4px;padding:3px 11px;border-radius:99px;background:#ffffff2e;font-weight:700;opacity:1!important}
+.rpt-patient{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 22px;padding:22px 34px;border-bottom:1px solid var(--line);background:#f8fbfa}
+.rpt-patient .wide{grid-column:span 2}.rpt-patient span{display:block;color:var(--muted);font-size:12.5px;margin-bottom:2px}.rpt-patient b{font-size:15.5px}
+.rpt-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:18px 34px 6px}
+.rpt-summary div{padding:12px;border:1px solid var(--line);border-radius:10px;text-align:center}.rpt-summary b{display:block;font-size:24px;line-height:1.2}.rpt-summary span{font-size:12.5px;color:var(--muted)}
+.rpt-summary .ok b{color:#087443}.rpt-summary .warn b{color:#b54708}.rpt-summary .crit b{color:#b42318}
+.rpt-alert{margin:14px 34px;padding:12px 14px;border:1px solid #f0e5c7;border-radius:10px;background:#fffcf4;color:#7a5d1d;font-size:13.5px;line-height:1.9}
+.rpt-alert.crit{border-color:#f4c7c2;background:#fef3f2;color:#b42318;font-weight:700}
+.rpt .table-wrap{padding:6px 34px 8px}
+.rpt-table{width:100%;border-collapse:collapse}
+.rpt-table thead th{background:transparent;border-bottom:2px solid var(--teal);color:var(--teal-dark);font-size:13px;padding:10px 8px}
+.rpt-table td{padding:11px 8px;border-bottom:1px solid #eef2f2;vertical-align:middle}
+.rpt-table .rpt-group th{padding:14px 8px 6px;background:none;border:0;text-align:right;font-size:15px;color:var(--ink)}
+.rpt-val b{font-size:16.5px}.rpt-unit,.rpt-range{color:#5c7077;font-size:13.5px;text-align:right}.rpt-na{color:#b0bcc0}
+.rpt-table tr.is-abn td{background:#fffaf0}.rpt-table tr.is-crit td{background:#fef3f2}
+.rpt-unverified{font-weight:400;color:#8b671d;font-size:12px}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.pill.ok{background:#e7f6ee;color:#087443}.pill.high,.pill.low{background:#fff1dc;color:#b54708}.pill.crit{background:#fde2df;color:#b42318}
+.rpt-comment{margin:14px 34px;padding:16px 18px;border-inline-start:5px solid var(--teal);border-radius:10px;background:var(--teal-soft)}
+.rpt-comment h2{margin:0 0 8px;font-size:16px;color:var(--teal-dark)}.rpt-comment p{margin:0;white-space:pre-line;line-height:2}.rpt-comment small{display:block;margin-top:8px;color:#5c7077;font-size:12px}
+.rpt .report-sources{margin:14px 34px}
+.rpt-foot{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:34px 34px 0;padding:18px 0 22px;border-top:1px solid var(--line)}
+.rpt-sign span{display:block;color:var(--muted);font-size:12.5px}.rpt-sign b{font-size:15px}.rpt-sign i{display:block;height:44px;border-bottom:1px dashed #b8c5c9;margin-top:4px}
+.rpt-foot p{grid-column:1/-1;margin:0;color:var(--muted);font-size:12px}
+.rpt-editor{max-width:860px;margin:18px auto 0;padding:20px 24px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px #1f48500f}
+.rpt-editor h2{margin:0 0 4px;font-size:17px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.rpt-editor textarea{width:100%;margin:10px 0;line-height:1.9}
+.rpt-actions{max-width:860px;margin:18px auto 0;display:flex;gap:10px;flex-wrap:wrap}
+.report-flash{max-width:860px;margin:0 auto 14px}
+@media (max-width:640px){.rpt-head,.rpt-patient,.rpt-summary,.rpt .table-wrap{padding-inline:16px}.rpt-summary{grid-template-columns:repeat(2,1fr)}.rpt-alert,.rpt-comment,.rpt .report-sources,.rpt-foot{margin-inline:16px}.rpt-patient .wide{grid-column:auto}}
+@media print{.report-page{background:#fff;padding:0}.rpt{box-shadow:none;border-radius:0}.rpt-head{-webkit-print-color-adjust:exact;print-color-adjust:exact}.rpt-table tr.is-abn td,.rpt-table tr.is-crit td,.pill,.rpt-comment,.rpt-summary div{-webkit-print-color-adjust:exact;print-color-adjust:exact}.rpt-table tr{break-inside:avoid}.rpt-comment,.rpt-foot{break-inside:avoid}.rpt-editor,.rpt-actions,.report-flash{display:none!important}}

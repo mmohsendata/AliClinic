@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_rec.html" import actions with context %}
+{% block title %}الموردون{% endblock %}
+{% block breadcrumb %}الموردون{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">الصيدلية</p><h1>الموردون</h1><p class="muted">شركات التوريد المستخدمة في أوامر الشراء واستلام التشغيلات.</p></div></div>
+<div class="content-grid two-col">
+{% if can('pharmacy.catalog') %}<section class="panel"><div class="panel-heading"><h2>مورد جديد</h2></div>
+<form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>اسم المورد *<input name="name" required maxlength="120"></label><label>الهاتف<input name="phone" maxlength="30"></label>
+<label class="span-two">العنوان<input name="address" maxlength="200"></label>
+<button class="button primary span-two" type="submit">إضافة المورد</button></form></section>{% endif %}
+<section class="panel"><div class="panel-heading"><h2>القائمة <span class="count">{{ suppliers|length }}</span></h2></div>
+{% if suppliers %}<div class="filter-bar"><input type="search" data-filter="#supTbl" placeholder="ابحث عن مورد…" aria-label="ابحث عن مورد"><span class="filter-count" aria-live="polite"></span></div>
+<div class="table-wrap"><table id="supTbl"><thead><tr><th>المورد</th><th>الهاتف</th><th>التشغيلات</th><th>أوامر الشراء</th><th>إجراءات</th></tr></thead><tbody>
+{% for s in suppliers %}<tr><td><b>{{ s.name }}</b>{% if s.address %}<br><small>{{ s.address }}</small>{% endif %}{% if not s.active %} <span class="badge">غير نشط</span>{% endif %}</td><td>{{ s.phone or '—' }}</td><td>{{ counts.get(s.id, 0) }}</td><td>{{ orders[s.id] }}</td><td>{{ actions('suppliers', s) }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="muted">لا يوجد موردون بعد.</p>{% endif %}</section>
+</div>
+{% endblock %}

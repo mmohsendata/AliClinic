@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}كل السجلات{% endblock %}
+{% block breadcrumb %}كل السجلات{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">إدارة البيانات</p><h1>كل السجلات</h1><p class="muted">تصفّح أي نوع من السجلات وعدّله أو احذفه. سجل التدقيق محمي ولا يُعدَّل.</p></div></div>
+<section class="panel"><div class="filter-bar"><input type="search" data-filter="#recTbl" placeholder="ابحث عن نوع سجل…" aria-label="ابحث"><span class="filter-count" aria-live="polite"></span></div>
+<div class="table-wrap"><table id="recTbl"><thead><tr><th>النوع</th><th>الوحدة</th><th>العدد</th><th>تعديل</th><th>حذف</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr><td><b>{{ r.label }}</b></td><td>{{ module_labels.get(r.module, 'عام') }}</td><td>{{ r.count }}</td><td>{{ '✓' if r.editable else '—' }}</td><td>{{ '✓' if r.deletable else '—' }}</td><td><a class="button secondary tiny" href="{{ url_for('records.browse', coll=r.name) }}">فتح</a></td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

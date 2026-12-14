@@ -17,6 +17,7 @@ from app.web.platform import platform
 from app.web.clinic import clinic
 from app.web.pharmacy import pharmacy
 from app.web.portal import portal
+from app.web.records import records
 
 csrf = CSRFProtect()
 
@@ -56,7 +57,7 @@ def create_app(test_config=None):
     bootstrap_platform_admin(manager)
     csrf.init_app(app)
     install_headers(app)
-    for blueprint in (bp, portal, account, clinic, pharmacy, api, platform):
+    for blueprint in (bp, portal, account, clinic, pharmacy, records, api, platform):
         app.register_blueprint(blueprint)
     csrf.exempt(api)  # token-authenticated, no cookies
     app.cli.add_command(bp.cli)

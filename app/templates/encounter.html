@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% from "_rec.html" import actions with context %}
 {% block title %}{{ enc.number }}{% endblock %}
 {% block breadcrumb %}زيارة{% endblock %}
 {% block content %}
-<div class="page-heading"><div><p class="eyebrow">{{ enc.number }} · {{ provider.full_name }}</p><h1><a href="{{ url_for('portal.patient_detail', patient_id=patient.id) }}">{{ patient.name }}</a></h1></div><span class="badge">{{ 'مفتوحة' if enc.status == 'open' else 'مغلقة' }}</span></div>
+<div class="page-heading"><div><p class="eyebrow">{{ enc.number }} · {{ provider.full_name }}</p><h1><a href="{{ url_for('portal.patient_detail', patient_id=patient.id) }}">{{ patient.name }}</a></h1></div><span class="badge">{{ 'مفتوحة' if enc.status == 'open' else 'مغلقة' }}</span>{{ actions('encounters', enc, false) }}</div>
 {% if profile.allergies %}<div class="notice"><b>⚠ حساسية:</b> {{ profile.allergies|join('، ') }}</div>{% endif %}
 {% if profile.chronic_conditions or profile.current_medications %}<p class="muted">مزمن: {{ profile.chronic_conditions|join('، ') or '—' }} · أدوية حالية: {{ profile.current_medications|join('، ') or '—' }}</p>{% endif %}
 <div class="content-grid two-col">

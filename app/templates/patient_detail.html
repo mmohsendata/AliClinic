@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% from "_rec.html" import actions with context %}
 {% block title %}{{ patient.name }}{% endblock %}
 {% block breadcrumb %}ملف المريض{% endblock %}
 {% block content %}
-<div class="page-heading"><div><p class="eyebrow">{{ patient.medical_record_number }}</p><h1>{{ patient.name }}</h1><p class="muted">{{ patient.gender }} · {{ patient.phone }}{% if patient.date_of_birth %} · {{ patient.date_of_birth }}{% endif %}</p></div></div>
+<div class="page-heading"><div><p class="eyebrow">{{ patient.medical_record_number }}</p><h1>{{ patient.name }}</h1><p class="muted">{{ patient.gender }} · {{ patient.phone }}{% if patient.date_of_birth %} · {{ patient.date_of_birth }}{% endif %}</p></div>{{ actions('patients', patient, false) }}</div>
 {% if profile.allergies %}<div class="notice"><b>⚠ حساسية:</b> {{ profile.allergies|join('، ') }}</div>{% endif %}
 <div class="content-grid two-col">
 <section class="panel"><div class="panel-heading"><div><p class="eyebrow">الملف الطبي</p><h2>الحالة والأدوية</h2></div></div>
@@ -22,13 +23,13 @@
     <label>النبض<input name="heart_rate" type="number"></label><label>الحرارة °م<input name="temperature_c" type="number" step="0.1"></label>
     <label>SpO₂ %<input name="spo2" type="number"></label><label>سكر mg/dL<input name="glucose_mg_dl" type="number" step="0.1"></label>
     <button class="button secondary span-two" type="submit">تسجيل قياس</button></form>{% endif %}
-  {% if vitals %}<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>الضغط</th><th>النبض</th><th>الوزن</th><th>BMI</th><th>حرارة</th><th>SpO₂</th></tr></thead><tbody>{% for v in vitals[:8] %}<tr><td>{{ v.recorded_at[:16] }}</td><td>{{ v.systolic or '—' }}/{{ v.diastolic or '—' }}</td><td>{{ v.heart_rate or '—' }}</td><td>{{ v.weight_kg or '—' }}</td><td>{{ v.bmi or '—' }}</td><td>{{ v.temperature_c or '—' }}</td><td>{{ v.spo2 or '—' }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}</section></div>
+  {% if vitals %}<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>الضغط</th><th>النبض</th><th>الوزن</th><th>BMI</th><th>حرارة</th><th>SpO₂</th><th></th></tr></thead><tbody>{% for v in vitals[:8] %}<tr><td>{{ v.recorded_at[:16] }}</td><td>{{ v.systolic or '—' }}/{{ v.diastolic or '—' }}</td><td>{{ v.heart_rate or '—' }}</td><td>{{ v.weight_kg or '—' }}</td><td>{{ v.bmi or '—' }}</td><td>{{ v.temperature_c or '—' }}</td><td>{{ v.spo2 or '—' }}</td><td>{{ actions('vitals', v) }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}</section></div>
 <div class="content-grid two-col">
 <section class="panel"><div class="panel-heading"><div><p class="eyebrow">السجل</p><h2>الزيارات والمواعيد</h2></div></div>
-  <div class="record-list">{% for e in encounters %}<article class="record-row"><div class="record-main"><b>{{ e.number }} — {{ e.chief_complaint or 'زيارة' }}</b><small>{{ e.started_at[:10] }} · {{ providers[e.provider_id].full_name }}{% if e.diagnoses %} · {{ e.diagnoses|join('، ') }}{% endif %}</small></div>{% if 'clinic' in active_modules %}<a class="text-link" href="{{ url_for('clinic.encounter', encounter_id=e.id) }}">فتح</a>{% endif %}</article>{% endfor %}
-  {% for a in appointments[:6] %}<article class="record-row"><div class="record-main"><b>موعد {{ a.start_at.replace('T',' ') }}</b><small>{{ a.status }}</small></div></article>{% endfor %}</div></section>
+  <div class="record-list">{% for e in encounters %}<article class="record-row"><div class="record-main"><b>{{ e.number }} — {{ e.chief_complaint or 'زيارة' }}</b><small>{{ e.started_at[:10] }} · {{ providers[e.provider_id].full_name }}{% if e.diagnoses %} · {{ e.diagnoses|join('، ') }}{% endif %}</small></div>{% if 'clinic' in active_modules %}<a class="text-link" href="{{ url_for('clinic.encounter', encounter_id=e.id) }}">فتح</a>{% endif %}{{ actions('encounters', e) }}</article>{% endfor %}
+  {% for a in appointments[:6] %}<article class="record-row"><div class="record-main"><b>موعد {{ a.start_at.replace('T',' ') }}</b><small>{{ a.status }}</small></div>{{ actions('appointments', a) }}</article>{% endfor %}</div></section>
 <section class="panel"><div class="panel-heading"><div><p class="eyebrow">الخدمات</p><h2>تحاليل ووصفات وفواتير</h2></div></div>
   <div class="record-list">{% for o in lab_orders %}<article class="record-row"><div class="record-main"><b>{{ o.number }}</b><small>تحاليل · {{ o.status }}</small></div>{% if o.status in ['معتمد','مكتمل'] %}<a class="text-link" href="{{ url_for('main.report', order_id=o.id) }}">التقرير</a>{% endif %}</article>{% endfor %}
-  {% for r in prescriptions %}<article class="record-row"><div class="record-main"><b>{{ r.number }}</b><small>وصفة · {{ r.status }} · {{ r['items']|map(attribute='drug_name')|join('، ') }}</small></div></article>{% endfor %}
-  {% for i in invoices %}<article class="record-row"><div class="record-main"><b>{{ i.number }}</b><small>{{ i.module }} · {{ i.status }} · {{ "%.2f"|format(i.total) }}</small></div></article>{% endfor %}</div></section></div>
+  {% for r in prescriptions %}<article class="record-row"><div class="record-main"><b>{{ r.number }}</b><small>وصفة · {{ r.status }} · {{ r['items']|map(attribute='drug_name')|join('، ') }}</small></div>{{ actions('prescriptions', r) }}</article>{% endfor %}
+  {% for i in invoices %}<article class="record-row"><div class="record-main"><b>{{ i.number }}</b><small>{{ i.module }} · {{ i.status }} · {{ "%.2f"|format(i.total) }}</small></div>{{ actions('invoices', i) }}</article>{% endfor %}</div></section></div>
 {% endblock %}

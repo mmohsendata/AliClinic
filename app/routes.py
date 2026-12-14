@@ -67,6 +67,11 @@ from app.services.lab import (
 
 bp = Blueprint("main", __name__)
 
+from app.services import records as _records
+from app.services import report_comment
+from app.web.reportview import render_report
+
+
 @bp.app_context_processor
 def inject_user():
     from flask import current_app, g
@@ -76,7 +81,7 @@ def inject_user():
         data = store().read()
     except NoTenant:  # multi-tenant login page before an organization is chosen
         return {"user": None, "role_labels": ROLE_LABELS, "module_labels": MODULES, "active_modules": set(),
-                "can": lambda permission: False, "org": None, "demo_mode": False, "attendance_enabled": False,
+                "can": lambda permission: False, "rec_can": lambda *a, **k: False, "org": None, "demo_mode": False, "attendance_enabled": False,
                 "multi_tenant": True, "tenant": None}
     return {
         "multi_tenant": g.get("multi_tenant", False),
@@ -86,6 +91,7 @@ def inject_user():
         "module_labels": MODULES,
         "active_modules": org_modules(data),
         "can": lambda permission: has_permission(active_user, permission),
+        "rec_can": lambda coll, action, record=None: _records.can(active_user, coll, action, org_modules(data), record, data),
         "org": get_org(data),
         "demo_mode": data.get("demo_seeded", False),
         "attendance_enabled": bool(
@@ -727,13 +733,29 @@ def report(order_id):
     if order["status"] not in {"معتمد", "مكتمل"}:
         flash("لا يمكن عرض تقرير قبل اعتماد النتائج.", "error")
         return redirect(url_for("main.orders"))
-    built = build_report(data, order)
-    return render_template(
-        "report.html",
-        order=order,
-        patient=built["patient"],
-        report_rows=built["rows"],
-        report_sources=built["sources"],
-        has_draft_references=built["has_draft_references"],
-        has_critical=built["has_critical"],
-    )
+    can_edit = has_permission(current_user(), "lab.approve")
+    if can_edit and "report_comment" not in order:
+        report_comment.ensure_comment(store(), order_id, current_user(), build_report)
+        data = store().read()
+        order = next(item for item in data["orders"] if item["id"] == order_id)
+    return render_report(data, order, can_edit=can_edit)
+
+
+@bp.post("/orders/<order_id>/report/comment")
+@permission_required("lab.approve", module="lab")
+def report_comment_update(order_id):
+    action = request.form.get("action", "save")
+    try:
+        if action == "regenerate":
+            report_comment.regenerate_comment(store(), order_id, current_user(), build_report)
+            flash("أُعيد توليد التعليق من النتائج الحالية.", "success")
+        elif action in ("hide", "show"):
+            report_comment.set_visible(store(), order_id, action == "show", current_user())
+            flash("أُظهر التعليق في التقرير." if action == "show" else "أُخفي التعليق عن التقرير.", "success")
+        else:
+            report_comment.save_comment(store(), order_id, request.form.get("comment", ""),
+                                        request.form.get("visible") == "yes", current_user())
+            flash("تم حفظ التعليق.", "success")
+    except ServiceError as exc:
+        flash(str(exc), "error")
+    return redirect(url_for("main.report", order_id=order_id))
