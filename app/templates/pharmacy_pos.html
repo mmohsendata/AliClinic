@@ -2,11 +2,26 @@
 {% block title %}نقطة البيع{% endblock %}
 {% block breadcrumb %}نقطة البيع{% endblock %}
 {% block content %}
-<div class="page-heading"><div><p class="eyebrow">الصيدلية</p><h1>نقطة البيع</h1></div></div>
-<section class="panel"><form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-<label class="span-two">العميل (اختياري — مطلوب لفحص الحساسية)<select name="patient_id"><option value="">عميل نقدي</option>{% for p in patients %}<option value="{{ p.id }}">{{ p.name }} — {{ p.phone }}</option>{% endfor %}</select></label>
-{% for n in range(5) %}<label>الصنف<select name="drug_id"><option value="">—</option>{% for d in drugs %}{% if not d.requires_prescription %}<option value="{{ d.id }}">{{ d.generic_name }} {{ d.strength }} — {{ "%.2f"|format(d.price) }} (متاح {{ stock[d.id] }})</option>{% endif %}{% endfor %}</select></label><label>الباركود / الكمية<span><input name="barcode" autocomplete="off" placeholder="امسح الباركود" style="width:9rem"> <input name="quantity" type="number" step="0.001" min="0" style="width:6rem"></span></label>{% endfor %}
-<label class="span-two">سبب تجاوز تحذير الحساسية<input name="allergy_override"></label>
-<button class="button primary span-two">إتمام البيع</button></form>
-<p class="muted">الأصناف التي تتطلب وصفة تُصرف من «طابور الوصفات» فقط.</p></section>
+<div class="page-heading"><div><p class="eyebrow">الصيدلية</p><h1>نقطة البيع</h1><p class="muted">امسح الباركود أو اختر الصنف. الأصناف التي تتطلب وصفة تُصرف من «طابور الوصفات» فقط.</p></div></div>
+<form method="post" id="posForm" class="pos-layout" data-pos><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<section class="panel">
+  <div class="panel-heading"><div><p class="eyebrow">السلة</p><h2>الأصناف</h2></div><button type="button" class="button secondary tiny" data-add-line>＋ إضافة صنف</button></div>
+  <div class="cart-lines" data-lines></div>
+  <template id="lineTemplate"><div class="cart-line" data-line>
+    <label class="cart-item">الصنف<select name="drug_id" data-drug><option value="">— اختر —</option>{% for d in drugs %}{% if not d.requires_prescription %}<option value="{{ d.id }}" data-price="{{ d.price }}" data-stock="{{ stock[d.id] }}" data-barcode="{{ d.barcode }}">{{ d.generic_name }} {{ d.strength }} — {{ "%.2f"|format(d.price) }}</option>{% endif %}{% endfor %}</select><span class="stock-note" data-stock-note></span></label>
+    <label>باركود<input name="barcode" data-barcode autocomplete="off" inputmode="numeric" placeholder="امسح هنا"></label>
+    <label>الكمية<input name="quantity" data-qty type="number" step="0.001" min="0" inputmode="decimal"></label>
+    <div class="cart-total-cell" data-line-total>—</div>
+    <button type="button" class="cart-remove" data-remove aria-label="حذف السطر">×</button>
+  </div></template>
+</section>
+<aside class="panel cart-summary">
+  <h2 style="margin-bottom:12px">ملخص البيع</h2>
+  <label style="display:grid;gap:6px;font-weight:700;font-size:14px">العميل (لفحص الحساسية)<select name="patient_id"><option value="">عميل نقدي</option>{% for p in patients %}<option value="{{ p.id }}">{{ p.name }} — {{ p.phone }}</option>{% endfor %}</select></label>
+  <div class="row" style="margin-top:12px"><span>عدد الأصناف</span><b data-count>0</b></div>
+  <div class="row grand"><span>الإجمالي</span><b data-grand>0.00</b></div>
+  <label style="display:grid;gap:6px;font-weight:700;font-size:14px;margin:12px 0">سبب تجاوز تحذير الحساسية (إن وُجد)<input name="allergy_override"></label>
+  <button class="button primary full" data-submit>إتمام البيع</button>
+</aside>
+</form>
 {% endblock %}

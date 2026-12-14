@@ -124,3 +124,21 @@ def test_unauthenticated_users_never_reach_staff_pages(app):
             assert r.status_code in (301, 302, 401, 403, 404, 200), (rule.rule, r.status_code)
             if r.status_code == 200:
                 assert "/login" in r.get_data(as_text=True) or "login" in rule.rule or rule.rule.startswith(("/p/", "/providers", "/api")), rule.rule
+
+
+def test_ui_structure_dashboard_markup_nav_groups_and_pos(seeded):
+    """Guards the UI overhaul: valid dashboard markup, grouped nav, skip link, filters and POS cart hooks."""
+    import re
+    c = seeded.test_client()
+    c.post("/login", data={"username": "admin", "password": "long-test-password"})
+    dash = c.get("/dashboard").get_data(as_text=True)
+    assert 'class="skip-link"' in dash and 'class="nav-group"' in dash and dash.count("<details") == dash.count("</details>")
+    assert "quick-actions" in dash
+    assert re.search(r"<article[^>]*>(?:(?!</article>).)*تحاليل نشطة", dash, re.S)  # KPI is inside a card (was orphaned markup)
+    pos = c.get("/pharmacy/pos").get_data(as_text=True)
+    for hook in ("data-pos", "data-add-line", 'id="lineTemplate"', "data-grand"):
+        assert hook in pos
+    js = c.get("/static/app.js").get_data(as_text=True)
+    assert "data-filter" in js and "data-confirm" in js
+    # every page keeps a single <main> landmark target for the skip link
+    assert dash.count('id="main"') == 1

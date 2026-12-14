@@ -62,7 +62,7 @@
 <section class="panel inventory-balance-panel">
   <div class="panel-heading"><div><p class="eyebrow">الرصيد الحالي</p><h2>عناصر المخزون <span class="count">{{ items|length }}</span></h2></div></div>
   {% if items %}
-  <div class="table-wrap"><table><thead><tr><th>العنصر</th><th>الوحدة</th><th>الرصيد</th><th>حد التنبيه</th><th>الحالة</th></tr></thead><tbody>
+  <div class="filter-bar"><input type="search" data-filter="#tbl2" placeholder="ابحث في المخزون…" aria-label="ابحث في المخزون…"><span class="filter-count" aria-live="polite"></span></div><div class="table-wrap"><table id="tbl2"><thead><tr><th>العنصر</th><th>الوحدة</th><th>الرصيد</th><th>حد التنبيه</th><th>الحالة</th></tr></thead><tbody>
     {% for item in items %}<tr><td><b>{{ item.name }}</b></td><td>{{ item.unit }}</td><td>{{ item.balance }}</td><td>{{ item.reorder_level }}</td><td>{% if item.low_stock %}<span class="badge inventory-low">منخفض / نفد</span>{% else %}<span class="badge badge-green">متوفر</span>{% endif %}</td></tr>{% endfor %}
   </tbody></table></div>
   {% else %}<div class="empty-state compact"><div class="empty-icon">▦</div><h3>لا توجد عناصر مخزون</h3><p>يمكن لمدير النظام إضافة المستلزمات التي تريد تتبعها.</p></div>{% endif %}

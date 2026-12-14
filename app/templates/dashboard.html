@@ -5,13 +5,23 @@
   <div><p class="eyebrow">نظرة عامة على مساحة العمل</p><h1>مرحباً، {{ user.username }} <span class="wave">✦</span></h1><p class="muted">ملخص نشاط {{ org.name if org else "المنشأة" }} عبر الوحدات المفعّلة.</p></div>
   <a class="button primary" href="{{ url_for('main.orders') }}">＋ طلب تحليل جديد</a>
 </div>
+<div class="quick-actions">
+  {% if 'lab' in active_modules and can('lab.orders') %}<a class="quick-action" href="{{ url_for('main.orders') }}"><span>▤</span><div>طلب تحليل<small>إنشاء طلب مختبر</small></div></a>{% endif %}
+  {% if can('patients.read') %}<a class="quick-action" href="{{ url_for('main.patients') }}"><span>♙</span><div>تسجيل مريض<small>ملف جديد أو بحث</small></div></a>{% endif %}
+  {% if 'clinic' in active_modules and (can('clinic.view') or can('clinic.encounters')) %}<a class="quick-action" href="{{ url_for('clinic.home') }}"><span>✚</span><div>يوم العيادة<small>الزيارات والمواعيد</small></div></a>{% endif %}
+  {% if 'pharmacy' in active_modules and can('pharmacy.sell') %}<a class="quick-action" href="{{ url_for('pharmacy.pos') }}"><span>¤</span><div>نقطة البيع<small>بيع سريع بالباركود</small></div></a>{% endif %}
+  {% if can('appointments.manage') or can('appointments.own') %}<a class="quick-action" href="{{ url_for('portal.appointments_page') }}"><span>▣</span><div>المواعيد<small>الحجوزات والتأكيد</small></div></a>{% endif %}
+</div>
+{% set alerts = [] %}
+{% if 'pharmacy' in active_modules %}{% set n = pharmacy_alerts.low_stock|length + pharmacy_alerts.expiring|length + pharmacy_alerts.expired|length %}{% if n %}<div class="alert-list" style="margin-bottom:18px"><div class="alert-item {{ 'red' if pharmacy_alerts.expired|length else 'warn' }}">⚠ {{ pharmacy_alerts.low_stock|length }} صنف ناقص · {{ pharmacy_alerts.expiring|length }} قارب الانتهاء · {{ pharmacy_alerts.expired|length }} منتهٍ<a href="{{ url_for('pharmacy.stock') }}">عرض المخزون</a></div></div>{% endif %}{% endif %}
+{% if 'lab' in active_modules and pending %}<div class="alert-list" style="margin-bottom:18px"><div class="alert-item info">◷ {{ pending }} طلب مختبر بانتظار المراجعة<a href="{{ url_for('main.orders') }}">مراجعة الآن</a></div></div>{% endif %}
 <div class="kpi-grid">
   <article class="kpi-card"><div class="kpi-icon teal">♙</div><span class="kpi-label">إجمالي المرضى</span><strong>{{ patients }}</strong><small>ملف مريض مسجل</small></article>
-  <article class="kpi-card"><div class="kpi-icon blue">¤</div><span class="kpi-label">المحصّل / المتبقي</span><strong>{{ "%.0f"|format(money.collected) }}</strong><small>متبقٍ {{ "%.0f"|format(money.outstanding) }} ج.م</small></article>
-  {% if 'lab' in active_modules %}<article class="kpi-card"><div class="kpi-icon amber">◷</div><span class="kpi-label">مختبر: بانتظار المراجعة</span><strong>{{ pending }}</strong><small>من {{ orders }} طلب</small></article>{% endif %}
-  {% if 'clinic' in active_modules %}<article class="kpi-card"><div class="kpi-icon violet">✚</div><span class="kpi-label">عيادة: مواعيد نشطة اليوم</span><strong>{{ today_appointments }}</strong><small>{{ open_encounters }} زيارة مفتوحة</small></article>{% endif %}
+  <article class="kpi-card"><div class="kpi-icon blue">¤</div><span class="kpi-label">المحصَّل</span><strong>{{ "%.0f"|format(money.collected) }}</strong><small>متبقٍ {{ "%.0f"|format(money.outstanding) }} ج.م</small></article>
+  {% if 'lab' in active_modules %}<article class="kpi-card"><div class="kpi-icon amber">◷</div><span class="kpi-label">مختبر: بانتظار المراجعة</span><strong>{{ pending }}</strong><small>من {{ orders }} طلب</small></article>
+  <article class="kpi-card"><div class="kpi-icon teal">⌕</div><span class="kpi-label">تحاليل نشطة</span><strong>{{ tests }}</strong><small>في كتالوج المختبر</small></article>{% endif %}
+  {% if 'clinic' in active_modules %}<article class="kpi-card"><div class="kpi-icon violet">✚</div><span class="kpi-label">عيادة: مواعيد اليوم</span><strong>{{ today_appointments }}</strong><small>{{ open_encounters }} زيارة مفتوحة</small></article>{% endif %}
   {% if 'pharmacy' in active_modules %}<article class="kpi-card"><div class="kpi-icon teal">℞</div><span class="kpi-label">صيدلية: تنبيهات المخزون</span><strong>{{ pharmacy_alerts.low_stock|length + pharmacy_alerts.expiring|length + pharmacy_alerts.expired|length }}</strong><small>نقص أو قرب انتهاء</small></article>{% endif %}
-</div><span class="kpi-label">تحاليل نشطة</span><strong>{{ tests }}</strong><small>في كتالوج المختبر</small></article>
 </div>
 {% if "lab" in active_modules %}<div class="content-grid">
   <section class="panel">

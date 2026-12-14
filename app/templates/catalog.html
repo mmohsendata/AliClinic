@@ -8,9 +8,9 @@
   <div><h2>قائمة التحاليل المعروفة</h2><p class="muted">راجع مكونات كل تحليل، وأدخل سعره قبل اعتماده وإضافته إلى الكتالوج. اعتماد التحليل لا يعني اعتماد نطاقاته المرجعية الطبية؛ تُراجع النطاقات بشكل منفصل.</p></div>
   <span class="badge">{{ predefined_templates|rejectattr('already_added')|list|length }} بانتظار المراجعة</span>
 </section>
-<section class="panel predefined-tests-panel"><div class="predefined-test-list">
+<section class="panel predefined-tests-panel"><div class="filter-bar"><input type="search" data-filter="#tplList" placeholder="ابحث في القوالب الجاهزة (CBC، سكر، كبد…)" aria-label="ابحث في القوالب الجاهزة (CBC، سكر، كبد…)"><span class="filter-count" aria-live="polite"></span></div><div class="predefined-test-list" id="tplList">
   {% for template in predefined_templates %}
-  <details class="predefined-test-card">
+  <details class="predefined-test-card" data-filter-item>
     <summary><span><b>{{ template.name }}</b><small>{{ template.code }} · {{ template.category }} · {{ template.result_template|length }} مكونات</small></span>
       {% if template.already_added %}<span class="badge badge-green">مضاف للكتالوج</span>{% else %}<span class="badge template-draft">بانتظار المراجعة</span>{% endif %}
     </summary>
@@ -51,7 +51,7 @@
   </section>
   {% endif %}
   <section class="panel"><div class="panel-heading"><div><p class="eyebrow">الخدمات المتاحة</p><h2>التحاليل <span class="count">{{ tests|length }}</span></h2></div></div>
-    {% if tests %}<div class="table-wrap"><table><thead><tr><th>الرمز</th><th>التحليل / القالب</th><th>العينة</th><th>السعر</th></tr></thead><tbody>{% for test in tests %}<tr>
+    {% if tests %}<div class="filter-bar"><input type="search" data-filter="#testsTbl" placeholder="ابحث في كتالوج التحاليل بالاسم أو الرمز…" aria-label="ابحث في كتالوج التحاليل بالاسم أو الرمز…"><span class="filter-count" aria-live="polite"></span></div><div class="table-wrap"><table id="testsTbl"><thead><tr><th>الرمز</th><th>التحليل / القالب</th><th>العينة</th><th>السعر</th></tr></thead><tbody>{% for test in tests %}<tr>
       <td class="code">{{ test.code }}</td>
       <td><b>{{ test.name }}</b>{% if test.is_demo %}<span class="badge demo-badge">تجريبي</span>{% endif %}{% if test.english_name %}<small class="block muted">{{ test.english_name }}</small>{% endif %}
         {% if test.result_template %}<small class="block muted">{{ test.result_template|length }} حقول نتائج · {% if test.template_approved or test.reference_verified %}<span class="badge badge-green">القالب معتمد</span>{% else %}<span class="badge template-draft">بانتظار مراجعة القالب</span>{% endif %} {% if not test.reference_verified %}<span class="badge template-draft">النطاقات غير معتمدة</span>{% endif %}</small>{% endif %}

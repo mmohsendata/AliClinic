@@ -256,7 +256,7 @@ def test_tenant_backup_verify_and_restore_roundtrip(app, two, mgr):
     admin = b.read()["users"][0]
     create_patient(b, {"name": "مريض مهم", "phone": "0100"}, admin)
     blob = backup.make_archive(mgr, beta["id"], "pass-phrase")
-    assert b"\xd9" not in blob[:50] and backup.verify_archive(blob, "pass-phrase")["ok"]
+    assert backup.is_encrypted(blob) and not blob.startswith(b"PK") and backup.verify_archive(blob, "pass-phrase")["ok"]
     with pytest.raises(ServiceError, match="مشفّرة"):
         backup.verify_archive(blob)
     # disaster: patient data is wiped, then restored from the archive

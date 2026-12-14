@@ -10,12 +10,13 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
 <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}"></head>
 <body>
+<a class="skip-link" href="#main">تخطَّ إلى المحتوى</a>
 {% if user %}
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="{{ url_for('main.dashboard') }}"><span class="brand-mark">A</span><span><b>{{ org.name if org else 'Absher' }}</b><small>منصة إدارة المنشآت الطبية</small></span></a>
-      {% macro link(endpoint, icon, label, match=None) %}<a href="{{ url_for(endpoint) }}" class="{% if request.endpoint == endpoint %}active{% endif %}"><span>{{ icon }}</span> {{ label }}</a>{% endmacro %}
-      <div class="nav-caption">عام</div>
+      {% macro link(endpoint, icon, label, match=None) %}<a href="{{ url_for(endpoint) }}" class="{% if request.endpoint == endpoint %}active{% endif %}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}><span>{{ icon }}</span> {{ label }}</a>{% endmacro %}
+      <details class="nav-group" data-group="general" open><summary>عام</summary>
       <nav class="nav-links" aria-label="القائمة الرئيسية">
         {{ link('main.dashboard','◫','لوحة التحكم') }}
         {% if can('patients.read') %}{{ link('main.patients','♙','المرضى') }}{% endif %}
@@ -23,22 +24,22 @@
         {% if can('billing.read') %}{{ link('portal.billing_page','¤','الفواتير والتحصيل') }}{% endif %}
         {% if can('profile.own') %}{{ link('portal.profile','☺','ملفي المهني') }}{% endif %}
         {{ link('account.security','⚿','أمان الحساب') }}
-      </nav>
+      </nav></details>
       {% if 'clinic' in active_modules and (can('clinic.view') or can('clinic.encounters')) %}
-      <div class="nav-caption">العيادة</div>
+      <details class="nav-group" data-group="clinic" open><summary>العيادة</summary>
       <nav class="nav-links">
         {{ link('clinic.home','✚','يوم العيادة') }}
         {{ link('clinic.prescriptions','℞','الوصفات') }}
-      </nav>{% endif %}
+      </nav></details>{% endif %}
       {% if 'lab' in active_modules and (can('lab.orders') or can('lab.process') or can('lab.approve') or can('lab.catalog.view') or can('lab.inventory')) %}
-      <div class="nav-caption">المختبر</div>
+      <details class="nav-group" data-group="lab" open><summary>المختبر</summary>
       <nav class="nav-links">
         {% if can('lab.catalog.view') %}{{ link('main.catalog','⌕','كتالوج التحاليل') }}{% endif %}
         {% if can('lab.orders') %}{{ link('main.orders','▤','طلبات المختبر') }}{% endif %}
         {% if can('lab.inventory') %}{{ link('main.inventory','▦','مخزون المختبر') }}{% endif %}
-      </nav>{% endif %}
+      </nav></details>{% endif %}
       {% if 'pharmacy' in active_modules and (can('pharmacy.sell') or can('pharmacy.stock')) %}
-      <div class="nav-caption">الصيدلية</div>
+      <details class="nav-group" data-group="pharmacy" open><summary>الصيدلية</summary>
       <nav class="nav-links">
         {{ link('pharmacy.home','℞','نظرة عامة') }}
         {% if can('pharmacy.sell') %}{{ link('pharmacy.pos','¤','نقطة البيع') }}{% endif %}
@@ -46,24 +47,25 @@
         {{ link('pharmacy.drugs','◧','الأدوية') }}
         {% if can('pharmacy.stock') %}{{ link('pharmacy.stock','▦','المخزون والتشغيلات') }}{{ link('pharmacy.purchase_orders','⇩','أوامر الشراء') }}{% endif %}
         {% if can('pharmacy.sell') %}{{ link('pharmacy.sales','↩','المبيعات والمرتجعات') }}{% endif %}
-      </nav>{% endif %}
+      </nav></details>{% endif %}
       {% if attendance_enabled or user.role == 'admin' %}
-      <div class="nav-caption">الإدارة</div>
+      <details class="nav-group" data-group="admin" open><summary>الإدارة</summary>
       <nav class="nav-links">
         {% if attendance_enabled %}{{ link('main.attendance','◷','الحضور والرواتب') }}{% endif %}
         {% if user.role == 'admin' %}{{ link('main.users','♧','المستخدمون') }}{{ link('portal.organization','⌂','المنشأة والاعتمادات') }}{{ link('portal.integrations_page','⇄','التكاملات والـ API') }}{{ link('portal.connectors_page','✉','الرسائل والتذكيرات') }}{{ link('portal.import_page','⇪','استيراد CSV') }}{{ link('portal.reports_page','▤','التقارير والتحليلات') }}{{ link('portal.audit_page','⌕','سجل التدقيق') }}{{ link('portal.data_page','▥','البيانات والنسخ الاحتياطي') }}{% endif %}
-      </nav>{% endif %}
+      </nav></details>{% endif %}
       <div class="sidebar-bottom"><span class="status-dot"></span><span>النظام يعمل محلياً</span></div>
     </aside>
-    <main class="main-area">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+    <main class="main-area" id="main">
       <header class="topbar">
-        <button class="menu-toggle" id="menuToggle" aria-label="فتح القائمة">☰</button>
+        <button class="menu-toggle" id="menuToggle" aria-label="فتح القائمة" aria-controls="sidebar" aria-expanded="false">☰</button>
         <div class="breadcrumbs">{{ org.name if org else "Absher" }} <span>/</span> {% block breadcrumb %}نظرة عامة{% endblock %}</div>
         <div class="user-menu"><span class="avatar">{{ user.username[:1] }}</span><span><b>{{ user.username }}</b><small>{{ role_labels.get(user.role, user.role) }}</small></span><form method="post" action="{{ url_for('main.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="logout" type="submit">خروج</button></form></div>
       </header>
       <section class="page-content">
         {% with messages = get_flashed_messages(with_categories=true) %}
-          {% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="flash {{ category }}" role="status">{{ message }}</div>{% endfor %}</div>{% endif %}
+          {% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="flash {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}"><span>{{ message }}</span><button type="button" class="flash-close" aria-label="إغلاق">×</button></div>{% endfor %}</div>{% endif %}
         {% endwith %}
         {% if demo_mode %}<div class="notice demo-notice"><b>وضع العرض:</b> السجلات الظاهرة تجريبية بالكامل وغير صالحة للاستخدام الطبي. أضف سجلاتك الفعلية للبدء.</div>{% endif %}
         {% block content %}{% endblock %}
